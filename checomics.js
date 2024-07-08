@@ -164,13 +164,15 @@ if (
             .find(productsPriceAdditional)
             .text()
             .trim();
-          appendCashDiscount(
-            this,
-            productsPrice,
-            productsPriceAdditional,
-            productsItemsMedia,
-            `(${CASH_DISCOUNT}% OFF)`
-          );
+          if (!productsPriceAdditionalText.includes(CASH_DISCOUNT)) {
+            appendCashDiscount(
+              this,
+              productsPrice,
+              productsPriceAdditional,
+              productsItemsMedia,
+              `(${CASH_DISCOUNT}% OFF)`
+            );
+          }
         });
       }, 1000);
     }
