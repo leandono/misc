@@ -5,6 +5,7 @@ if (
   typeof Intl.NumberFormat !== "undefined"
 ) {
   var CASH_DISCOUNT = 20;
+  var CASH_TEXT = "OFF transferencia";
   var CASH_DISCOUNT_SHOW = true;
   var INSTALLMENTS_SHOW = true;
   var INSTALLMENTS_ALT_SHOW = false;
@@ -147,7 +148,7 @@ if (
           homePrice,
           homePriceAdditional,
           homeItemsMedia,
-          `(${CASH_DISCOUNT}% OFF transferencia)`
+          `(${CASH_DISCOUNT}% ${CASH_TEXT})`
         );
       });
     }
@@ -164,13 +165,13 @@ if (
             .find(productsPriceAdditional)
             .text()
             .trim();
-          if (!productsPriceAdditionalText.includes(CASH_DISCOUNT)) {
+          if (!productsPriceAdditionalText.includes(CASH_TEXT)) {
             appendCashDiscount(
               this,
               productsPrice,
               productsPriceAdditional,
               productsItemsMedia,
-              `(${CASH_DISCOUNT}% OFF)`
+              `(${CASH_DISCOUNT}% ${CASH_TEXT})`
             );
           }
         });
