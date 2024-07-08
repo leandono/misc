@@ -6,6 +6,9 @@ if (
 ) {
   var CASH_DISCOUNT = 20;
   var CASH_DISCOUNT_SHOW = true;
+  var INSTALLMENTS_SHOW = true;
+  var INSTALLMENTS_ALT_SHOW = false;
+  var INSTALLMENTS_ALT_NUMBER = 3;
   var FREE_SHIPPING_MIN = 25000;
   var FREE_SHIPPING_SHOW = false;
   var NAVBAR_OFFERS_ENABLED = true;
@@ -79,7 +82,9 @@ if (
       if (priceCash) {
         jQuery(mainSelector)
           .find(priceAdditionalSelector)
-          .text(`$${priceCash.str} ${textDiscount}`);
+          .append(
+            `${INSTALLMENTS_SHOW ? "o " : ""}$${priceCash.str} ${textDiscount}`
+          );
 
         if (FREE_SHIPPING_SHOW && priceCash.int >= FREE_SHIPPING_MIN) {
           jQuery(mainSelector)
@@ -108,11 +113,10 @@ if (
       }
     }
 
-    var installmentsEnabled = false;
     var priceProductCard = ".product-vip__promo-installments";
-    var installments = 2;
+
     if (
-      installmentsEnabled &&
+      INSTALLMENTS_ALT_SHOW &&
       jQuery(priceProductCard).length === 0 &&
       jQuery(priceProduct).length
     ) {
@@ -120,12 +124,12 @@ if (
         ? jQuery(priceProduct).clone().find("del").remove().end()
         : jQuery(priceProduct);
       var priceStr = priceSelector.text().trim();
-      var priceCard = getPriceCard(installments, priceStr);
+      var priceCard = getPriceCard(INSTALLMENTS_ALT_NUMBER, priceStr);
       if (priceStr) {
         jQuery(priceProductWrap).after(
           `<p class="product-vip__promo-installments text--primary">
             <i class="far fa-credit-card"></i>
-            <span class="product-vip__promo-installments-value"><strong>${installments}</strong> cuotas sin interés de <strong>$${priceCard.str}</strong></span>
+            <span class="product-vip__promo-installments-value"><strong>${INSTALLMENTS_ALT_NUMBER}</strong> cuotas sin interés de <strong>$${priceCard.str}</strong></span>
           </p>`
         );
       }
