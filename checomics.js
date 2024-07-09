@@ -189,6 +189,15 @@ if (
       );
     }
   });
+
+  // Checkout
+  if (INSTALLMENTS_SHOW) {
+    jQuery(
+      ".checkout__payment-result-list li:first-child .checkout__payment-result-item-info-wrapper label .checkout__payment-result-item-info-title-highlight-wrapper"
+    ).before(
+      '<span class="checkout__payment-result-item-info-title-sub"> (hasta 3 cuotas sin interés) </span>'
+    );
+  }
 }
 
 // // Fix ML
