@@ -192,11 +192,18 @@ if (
 
   // Checkout
   if (INSTALLMENTS_SHOW) {
-    jQuery(
-      ".checkout__payment-result-list li:first-child .checkout__payment-result-item-info-wrapper label .checkout__payment-result-item-info-title-highlight-wrapper"
-    ).before(
-      '<span class="checkout__payment-result-item-info-title-sub"> (hasta 3 cuotas sin interés) </span>'
-    );
+    setInterval(function () {
+      if (
+        jQuery(".checkout__payment-result-list").is(":visible") &&
+        jQuery(".installments-extra").length === 0
+      ) {
+        jQuery(
+          ".checkout__payment-result-list li:first-child .checkout__payment-result-item-info-title-highlight-wrapper"
+        ).before(
+          `<span class="checkout__payment-result-item-info-title-sub installments-extra"> (hasta ${INSTALLMENTS_ALT_NUMBER} cuotas sin interés) </span>`
+        );
+      }
+    }, 1000);
   }
 }
 
