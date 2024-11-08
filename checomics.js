@@ -153,6 +153,23 @@ if (
       });
     }
 
+    // Sale Home
+    var homeSaleItems = ".block-products-set__product-wrapper";
+    var homeSalePrice = ".block-products-set__product-price";
+    var homeSalePriceAdditional = ".block-products-set__product-additional";
+    var homeSaleItemsMedia = ".block-products-set__product-media";
+    if (CASH_DISCOUNT_SHOW && jQuery(homeSaleItems).length) {
+      jQuery(homeSaleItems).each(function () {
+        appendCashDiscount(
+          this,
+          homeSalePrice,
+          homeSalePriceAdditional,
+          homeSaleItemsMedia,
+          `(${CASH_DISCOUNT}% ${CASH_TEXT})`
+        );
+      });
+    }
+
     // Products
     var productsItems = ".products-feed__product-wrapper";
     var productsPrice = ".products-feed__product-price";
