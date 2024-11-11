@@ -197,7 +197,7 @@ if (
 
     // Navbar Offers
     if (NAVBAR_OFFERS_ENABLED) {
-      jQuery(".header-menu__desktop-list").append(
+      jQuery(".header-menu__desktop-list:first-child").append(
         `<li class="desktop-list__item text--primary"><a href="https://www.checomics.com.ar/ofertas" class="desktop-list__link">Ofertas</a></li>`
       );
 
