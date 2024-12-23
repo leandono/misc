@@ -10,9 +10,9 @@ if (
   var INSTALLMENTS_SHOW = true;
   var INSTALLMENTS_ALT_SHOW = false;
   var INSTALLMENTS_ALT_NUMBER = 3;
-  var FREE_SHIPPING_MIN = 25000;
+  var FREE_SHIPPING_MIN = 30000;
   var FREE_SHIPPING_SHOW = false;
-  var NAVBAR_OFFERS_ENABLED = true;
+  var NAVBAR_OFFERS_ENABLED = false;
 
   jQuery(document).ready(function () {
     var getPriceCash = function (discount, priceStr) {
