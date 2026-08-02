@@ -24,7 +24,7 @@ if (
       ) {
         var price = priceStr
           .replace("$", "")
-          .replace(".", "")
+          .replace(/\./g, "")
           .replace(",", ".");
         var priceInt = parseFloat(price);
         var discount = priceInt * (discount / 100);
@@ -50,7 +50,7 @@ if (
       ) {
         var price = priceStr
           .replace("$", "")
-          .replace(".", "")
+          .replace(/\./g, "")
           .replace(",", ".");
         var priceInt = parseFloat(price);
         var priceCard = Math.round((priceInt / installments) * 100) / 100;
@@ -73,7 +73,16 @@ if (
       mediaSelector,
       textDiscount
     ) {
-      var priceStr = jQuery(mainSelector).find(priceSelector).text().trim();
+      var main = jQuery(mainSelector);
+      var priceAdditional = main.find(priceAdditionalSelector);
+      if (
+        priceAdditional.find(".checomics-cash-discount").length ||
+        priceAdditional.text().includes(CASH_TEXT)
+      ) {
+        return;
+      }
+
+      var priceStr = main.find(priceSelector).text().trim();
       // Get the last price shown
       priceStr = priceStr
         ? (priceStr.match(/\$\d+(\.\d{3})*,\d{2}/g) || []).pop()
@@ -81,14 +90,14 @@ if (
       var priceCash = getPriceCash(CASH_DISCOUNT, priceStr);
 
       if (priceCash) {
-        jQuery(mainSelector)
-          .find(priceAdditionalSelector)
-          .append(
-            `${INSTALLMENTS_SHOW ? "o " : ""}$${priceCash.str} ${textDiscount}`
-          );
+        priceAdditional.append(
+          `<span class="checomics-cash-discount">${
+            INSTALLMENTS_SHOW ? "o " : ""
+          }$${priceCash.str} ${textDiscount}</span>`
+        );
 
         if (FREE_SHIPPING_SHOW && priceCash.int >= FREE_SHIPPING_MIN) {
-          jQuery(mainSelector)
+          main
             .find(mediaSelector)
             .append(
               "<span class='products-free-shipping'>Incluye envío gratis</span>"
@@ -107,9 +116,14 @@ if (
         : jQuery(priceProduct);
       var priceStr = priceSelector.text().trim();
       var priceCash = getPriceCash(CASH_DISCOUNT, priceStr);
-      if (priceCash) {
+      if (
+        priceCash &&
+        !jQuery(priceProductTransfer).find(".checomics-product-cash").length
+      ) {
         jQuery(priceProductTransfer).append(
-          " <strong>$" + priceCash.str + "</strong>"
+          ' <strong class="checomics-product-cash">$' +
+            priceCash.str +
+            "</strong>"
         );
       }
     }
@@ -126,7 +140,7 @@ if (
         : jQuery(priceProduct);
       var priceStr = priceSelector.text().trim();
       var priceCard = getPriceCard(INSTALLMENTS_ALT_NUMBER, priceStr);
-      if (priceStr) {
+      if (priceCard) {
         jQuery(priceProductWrap).after(
           `<p class="product-vip__promo-installments text--primary">
             <i class="far fa-credit-card"></i>
