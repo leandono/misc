@@ -110,7 +110,11 @@ if (
     var priceProductWrap = ".product-vip__price";
     var priceProduct = ".product-vip__price-value";
     var priceProductTransfer = ".product-vip__promo-transfer-value";
-    if (jQuery(priceProduct).length && jQuery(priceProductTransfer).length) {
+    if (
+      CASH_DISCOUNT_SHOW &&
+      jQuery(priceProduct).length &&
+      jQuery(priceProductTransfer).length
+    ) {
       var priceSelector = jQuery(priceProduct).has("del").length
         ? jQuery(priceProduct).clone().find("del").remove().end()
         : jQuery(priceProduct);
