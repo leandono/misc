@@ -12,12 +12,11 @@ if (
   var INSTALLMENTS_ALT_NUMBER = 3;
   var FREE_SHIPPING_MIN = 30000;
   var FREE_SHIPPING_SHOW = false;
-  var OFFERS_ENABLED = true;
   var PREORDERS_ENABLED = true;
   var PREORDERS_URL = "https://preventas.checomics.com.ar/";
   var PREORDERS_BADGE_ENABLED = true;
   var PREORDERS_BADGE_HTML =
-    '<span class="preorders-badge" style="margin-left: 4px; padding: 2px 5px; border-radius: 4px; background: #d92d20; color: #fff; font-size: 10px; font-weight: 700; line-height: 1; vertical-align: middle;">Nuevo</span>';
+    '<span class="preorders-badge" style="margin-left: 4px; padding: 2px 5px; border-radius: 4px; background: #d92d20; color: #fff; font-size: 10px; font-weight: 700; line-height: 1; vertical-align: middle;">Nuevo!</span>';
 
   jQuery(document).ready(function () {
     var getPriceCash = function (discount, priceStr) {
@@ -76,7 +75,7 @@ if (
       priceSelector,
       priceAdditionalSelector,
       mediaSelector,
-      textDiscount
+      textDiscount,
     ) {
       var main = jQuery(mainSelector);
       var priceAdditional = main.find(priceAdditionalSelector);
@@ -98,14 +97,14 @@ if (
         priceAdditional.append(
           `<span class="checomics-cash-discount">${
             INSTALLMENTS_SHOW ? "o " : ""
-          }$${priceCash.str} ${textDiscount}</span>`
+          }$${priceCash.str} ${textDiscount}</span>`,
         );
 
         if (FREE_SHIPPING_SHOW && priceCash.int >= FREE_SHIPPING_MIN) {
           main
             .find(mediaSelector)
             .append(
-              "<span class='products-free-shipping'>Incluye envío gratis</span>"
+              "<span class='products-free-shipping'>Incluye envío gratis</span>",
             );
         }
       }
@@ -132,7 +131,7 @@ if (
         jQuery(priceProductTransfer).append(
           ' <strong class="checomics-product-cash">$' +
             priceCash.str +
-            "</strong>"
+            "</strong>",
         );
       }
     }
@@ -154,7 +153,7 @@ if (
           `<p class="product-vip__promo-installments text--primary">
             <i class="far fa-credit-card"></i>
             <span class="product-vip__promo-installments-value"><strong>${INSTALLMENTS_ALT_NUMBER}</strong> cuotas sin interés de <strong>$${priceCard.str}</strong></span>
-          </p>`
+          </p>`,
         );
       }
     }
@@ -171,7 +170,7 @@ if (
           homePrice,
           homePriceAdditional,
           homeItemsMedia,
-          `(${CASH_DISCOUNT}% ${CASH_TEXT})`
+          `(${CASH_DISCOUNT}% ${CASH_TEXT})`,
         );
       });
     }
@@ -188,7 +187,7 @@ if (
           homeSalePrice,
           homeSalePriceAdditional,
           homeSaleItemsMedia,
-          `(${CASH_DISCOUNT}% ${CASH_TEXT})`
+          `(${CASH_DISCOUNT}% ${CASH_TEXT})`,
         );
       });
     }
@@ -211,43 +210,16 @@ if (
               productsPrice,
               productsPriceAdditional,
               productsItemsMedia,
-              `(${CASH_DISCOUNT}% ${CASH_TEXT})`
+              `(${CASH_DISCOUNT}% ${CASH_TEXT})`,
             );
           }
         });
       }, 1000);
     }
 
-    // Navbar Offers
-    if (OFFERS_ENABLED) {
-      if (
-        !jQuery(
-          '.header-menu__desktop-list:first-child a[href="https://www.checomics.com.ar/ofertas"]'
-        ).length
-      ) {
-        jQuery(".header-menu__desktop-list:first-child").append(
-          `<li class="desktop-list__item text--primary"><a href="https://www.checomics.com.ar/ofertas" class="desktop-list__link">Ofertas</a></li>`
-        );
-      }
-
-      if (
-        !jQuery(
-          '.mobile-menu-sidenav__list-item a[href="https://www.checomics.com.ar/ofertas"]'
-        ).length
-      ) {
-        jQuery(".mobile-menu-sidenav__list-item--divider").before(
-          `<li class="mobile-menu-sidenav__list-item"><a href="https://www.checomics.com.ar/ofertas" class="mobile-menu-sidenav__item-link">Ofertas</a></li>`
-        );
-      }
-    } else {
-      jQuery('a:contains("Ofertas")').parent("li").hide();
-    }
-
     // Preorders Navbar
     var preordersDesktopSelector =
-      '.header-menu__desktop-list:first-child a[href="' +
-      PREORDERS_URL +
-      '"]';
+      '.header-menu__desktop-list:first-child a[href="' + PREORDERS_URL + '"]';
     var preordersMobileSelector =
       '.mobile-menu-sidenav__list-item a[href="' + PREORDERS_URL + '"]';
     var updatePreordersBadge = function (selector) {
@@ -264,14 +236,14 @@ if (
     if (PREORDERS_ENABLED) {
       if (!jQuery(preordersDesktopSelector).length) {
         jQuery(".header-menu__desktop-list:first-child").append(
-          `<li class="desktop-list__item text--primary"><a href="${PREORDERS_URL}" target="_self" class="desktop-list__link">Preventas</a></li>`
+          `<li class="desktop-list__item text--primary"><a href="${PREORDERS_URL}" target="_self" class="desktop-list__link">Preventas</a></li>`,
         );
       }
       updatePreordersBadge(preordersDesktopSelector);
 
       if (!jQuery(preordersMobileSelector).length) {
         jQuery(".mobile-menu-sidenav__list-item--divider").before(
-          `<li class="mobile-menu-sidenav__list-item"><a href="${PREORDERS_URL}" target="_self" class="mobile-menu-sidenav__item-link">Preventas</a></li>`
+          `<li class="mobile-menu-sidenav__list-item"><a href="${PREORDERS_URL}" target="_self" class="mobile-menu-sidenav__item-link">Preventas</a></li>`,
         );
       }
       updatePreordersBadge(preordersMobileSelector);
@@ -292,9 +264,9 @@ if (
         jQuery(".installments-extra").length === 0
       ) {
         jQuery(
-          ".checkout__payment-result-list li:first-child .checkout__payment-result-item-info-title-highlight-wrapper"
+          ".checkout__payment-result-list li:first-child .checkout__payment-result-item-info-title-highlight-wrapper",
         ).before(
-          `<span class="checkout__payment-result-item-info-title-sub installments-extra"> (hasta ${INSTALLMENTS_ALT_NUMBER} cuotas sin interés) </span>`
+          `<span class="checkout__payment-result-item-info-title-sub installments-extra"> (hasta ${INSTALLMENTS_ALT_NUMBER} cuotas sin interés) </span>`,
         );
       }
     }, 1000);
