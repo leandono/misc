@@ -15,6 +15,9 @@ if (
   var OFFERS_ENABLED = true;
   var PREORDERS_ENABLED = true;
   var PREORDERS_URL = "https://preventas.checomics.com.ar/";
+  var PREORDERS_BADGE_ENABLED = true;
+  var PREORDERS_BADGE_HTML =
+    '<span class="preorders-badge" style="margin-left: 4px; padding: 2px 5px; border-radius: 4px; background: #d92d20; color: #fff; font-size: 10px; font-weight: 700; line-height: 1; vertical-align: middle;">Nuevo</span>';
 
   jQuery(document).ready(function () {
     var getPriceCash = function (discount, priceStr) {
@@ -241,32 +244,43 @@ if (
     }
 
     // Preorders Navbar
+    var preordersDesktopSelector =
+      '.header-menu__desktop-list:first-child a[href="' +
+      PREORDERS_URL +
+      '"]';
+    var preordersMobileSelector =
+      '.mobile-menu-sidenav__list-item a[href="' + PREORDERS_URL + '"]';
+    var updatePreordersBadge = function (selector) {
+      var link = jQuery(selector);
+      if (PREORDERS_BADGE_ENABLED) {
+        if (!link.find(".preorders-badge").length) {
+          link.append(PREORDERS_BADGE_HTML);
+        }
+      } else {
+        link.find(".preorders-badge").remove();
+      }
+    };
+
     if (PREORDERS_ENABLED) {
-      if (
-        !jQuery(
-          '.header-menu__desktop-list:first-child a[href="' +
-            PREORDERS_URL +
-            '"]'
-        ).length
-      ) {
+      if (!jQuery(preordersDesktopSelector).length) {
         jQuery(".header-menu__desktop-list:first-child").append(
           `<li class="desktop-list__item text--primary"><a href="${PREORDERS_URL}" target="_self" class="desktop-list__link">Preventas</a></li>`
         );
       }
+      updatePreordersBadge(preordersDesktopSelector);
 
-      if (
-        !jQuery(
-          '.mobile-menu-sidenav__list-item a[href="' + PREORDERS_URL + '"]'
-        ).length
-      ) {
+      if (!jQuery(preordersMobileSelector).length) {
         jQuery(".mobile-menu-sidenav__list-item--divider").before(
           `<li class="mobile-menu-sidenav__list-item"><a href="${PREORDERS_URL}" target="_self" class="mobile-menu-sidenav__item-link">Preventas</a></li>`
         );
       }
+      updatePreordersBadge(preordersMobileSelector);
     } else {
       jQuery('a[href="' + PREORDERS_URL + '"]')
         .parent("li")
         .hide();
+      updatePreordersBadge(preordersDesktopSelector);
+      updatePreordersBadge(preordersMobileSelector);
     }
   });
 
