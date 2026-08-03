@@ -223,7 +223,7 @@ if (
     var preordersMobileSelector =
       '.mobile-menu-sidenav__list-item a[href="' + PREORDERS_URL + '"]';
     var preordersMobileHeaderSelector =
-      '.header-menu__mobile .mobile__hamburger a[href="' + PREORDERS_URL + '"]';
+      ".header-menu__mobile .mobile__hamburger .mobile__hamburger-btn";
     var updatePreordersBadge = function (selector) {
       var link = jQuery(selector);
       if (PREORDERS_BADGE_ENABLED) {
@@ -250,30 +250,37 @@ if (
       }
       updatePreordersBadge(preordersMobileSelector);
 
-      if (!jQuery(preordersMobileHeaderSelector).length) {
-        jQuery(".header-menu__mobile .mobile__hamburger").append(
-          `<a href="${PREORDERS_URL}" target="_self" class="mobile__hamburger-btn mobile__preorders-btn">PREVENTAS</a>`
-        );
-      }
-      jQuery(".header-menu__mobile .mobile__hamburger").css({
-        display: "flex",
-        alignItems: "center",
-        gap: "8px",
-        whiteSpace: "nowrap",
+      jQuery(preordersMobileHeaderSelector).css({
+        display: "inline-block",
+        position: "relative",
+      });
+      jQuery(".header-menu__mobile-logo-wrapper").css({
+        marginLeft: "auto",
+        marginRight: "8px",
         flexShrink: "0",
       });
       jQuery(preordersMobileHeaderSelector).css({
-        display: "inline-flex",
-        alignItems: "center",
-        whiteSpace: "nowrap",
-        padding: "10px 0",
+        padding: "10px 10px 10px 0",
       });
       updatePreordersBadge(preordersMobileHeaderSelector);
+      jQuery(preordersMobileHeaderSelector)
+        .find(".preorders-badge")
+        .css({
+          position: "absolute",
+          top: "-12px",
+          left: "50%",
+          marginLeft: "0",
+          transform: "translateX(-50%)",
+          whiteSpace: "nowrap",
+          zIndex: "1",
+        });
     } else {
       jQuery('a[href="' + PREORDERS_URL + '"]')
         .parent("li")
         .hide();
-      jQuery(preordersMobileHeaderSelector).hide();
+      jQuery(preordersMobileHeaderSelector)
+        .find(".preorders-badge")
+        .remove();
       updatePreordersBadge(preordersDesktopSelector);
       updatePreordersBadge(preordersMobileSelector);
     }
