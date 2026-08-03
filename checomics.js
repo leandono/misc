@@ -245,7 +245,7 @@ if (
 
       if (!jQuery(preordersMobileSelector).length) {
         jQuery(".mobile-menu-sidenav__list-item--divider").before(
-          `<li class="mobile-menu-sidenav__list-item"><a href="${PREORDERS_URL}" target="_self" class="mobile-menu-sidenav__item-link">PREVENTAS</a></li>`,
+          `<li class="mobile-menu-sidenav__list-item"><a href="${PREORDERS_URL}" target="_self" class="mobile-menu-sidenav__item-link">Preventas</a></li>`,
         );
       }
       updatePreordersBadge(preordersMobileSelector);
@@ -267,10 +267,11 @@ if (
         .find(".preorders-badge")
         .css({
           position: "absolute",
-          top: "-12px",
-          left: "50%",
+          top: "-8px",
+          right: "-8px",
+          left: "auto",
           marginLeft: "0",
-          transform: "translateX(-50%)",
+          transform: "none",
           whiteSpace: "nowrap",
           zIndex: "1",
         });
