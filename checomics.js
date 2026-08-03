@@ -222,6 +222,8 @@ if (
       '.header-menu__desktop-list:first-child a[href="' + PREORDERS_URL + '"]';
     var preordersMobileSelector =
       '.mobile-menu-sidenav__list-item a[href="' + PREORDERS_URL + '"]';
+    var preordersMobileHeaderSelector =
+      '.header-menu__mobile .mobile__hamburger a[href="' + PREORDERS_URL + '"]';
     var updatePreordersBadge = function (selector) {
       var link = jQuery(selector);
       if (PREORDERS_BADGE_ENABLED) {
@@ -247,10 +249,18 @@ if (
         );
       }
       updatePreordersBadge(preordersMobileSelector);
+
+      if (!jQuery(preordersMobileHeaderSelector).length) {
+        jQuery(".header-menu__mobile .mobile__hamburger").append(
+          `<a href="${PREORDERS_URL}" target="_self" class="mobile__hamburger-btn mobile__preorders-btn">Preventas</a>`
+        );
+      }
+      updatePreordersBadge(preordersMobileHeaderSelector);
     } else {
       jQuery('a[href="' + PREORDERS_URL + '"]')
         .parent("li")
         .hide();
+      jQuery(preordersMobileHeaderSelector).hide();
       updatePreordersBadge(preordersDesktopSelector);
       updatePreordersBadge(preordersMobileSelector);
     }
