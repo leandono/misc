@@ -16,7 +16,7 @@ if (
   var PREORDERS_URL = "https://preventas.checomics.com.ar/";
   var PREORDERS_BADGE_ENABLED = true;
   var PREORDERS_BADGE_HTML =
-    '<span class="preorders-badge" style="margin-left: 4px; padding: 2px 5px; border-radius: 4px; background: #d92d20; color: #fff; font-size: 10px; font-weight: 700; line-height: 1; vertical-align: middle;">Nuevo!</span>';
+    '<span class="preorders-badge" style="margin-left: 4px; padding: 2px 5px; border-radius: 4px; background: #d92d20; color: #fff; font-size: 10px; font-weight: 700; line-height: 1; vertical-align: middle;">NUEVO!</span>';
 
   jQuery(document).ready(function () {
     var getPriceCash = function (discount, priceStr) {
@@ -238,23 +238,36 @@ if (
     if (PREORDERS_ENABLED) {
       if (!jQuery(preordersDesktopSelector).length) {
         jQuery(".header-menu__desktop-list:first-child").append(
-          `<li class="desktop-list__item text--primary"><a href="${PREORDERS_URL}" target="_self" class="desktop-list__link">Preventas</a></li>`,
+          `<li class="desktop-list__item text--primary"><a href="${PREORDERS_URL}" target="_self" class="desktop-list__link">PREVENTAS</a></li>`,
         );
       }
       updatePreordersBadge(preordersDesktopSelector);
 
       if (!jQuery(preordersMobileSelector).length) {
         jQuery(".mobile-menu-sidenav__list-item--divider").before(
-          `<li class="mobile-menu-sidenav__list-item"><a href="${PREORDERS_URL}" target="_self" class="mobile-menu-sidenav__item-link">Preventas</a></li>`,
+          `<li class="mobile-menu-sidenav__list-item"><a href="${PREORDERS_URL}" target="_self" class="mobile-menu-sidenav__item-link">PREVENTAS</a></li>`,
         );
       }
       updatePreordersBadge(preordersMobileSelector);
 
       if (!jQuery(preordersMobileHeaderSelector).length) {
         jQuery(".header-menu__mobile .mobile__hamburger").append(
-          `<a href="${PREORDERS_URL}" target="_self" class="mobile__hamburger-btn mobile__preorders-btn">Preventas</a>`
+          `<a href="${PREORDERS_URL}" target="_self" class="mobile__hamburger-btn mobile__preorders-btn">PREVENTAS</a>`
         );
       }
+      jQuery(".header-menu__mobile .mobile__hamburger").css({
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        whiteSpace: "nowrap",
+        flexShrink: "0",
+      });
+      jQuery(preordersMobileHeaderSelector).css({
+        display: "inline-flex",
+        alignItems: "center",
+        whiteSpace: "nowrap",
+        padding: "10px 0",
+      });
       updatePreordersBadge(preordersMobileHeaderSelector);
     } else {
       jQuery('a[href="' + PREORDERS_URL + '"]')
