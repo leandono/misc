@@ -14,7 +14,7 @@ if (
   var FREE_SHIPPING_SHOW = false;
   var PREORDERS_ENABLED = true;
   var PREORDERS_URL = "https://preventas.checomics.com.ar/";
-  var PREORDERS_BADGE_ENABLED = true;
+  var PREORDERS_BADGE_ENABLED = false;
   var PREORDERS_BADGE_HTML =
     '<span class="preorders-badge" style="margin-left: 4px; padding: 2px 5px; border-radius: 4px; background: #d92d20; color: #fff; font-size: 10px; font-weight: 700; line-height: 1; vertical-align: middle;">NUEVO!</span>';
 
