@@ -65,7 +65,6 @@
         outline: 3px solid #222;
         outline-offset: 3px;
       }
-      #checomics-birthday-button:disabled { cursor: wait; }
     `;
     document.head.appendChild(style);
 
@@ -77,9 +76,10 @@
     button.setAttribute('aria-label', 'Festejar cumpleaños: tirar papelitos');
     whatsapp.closest('.chat').appendChild(button);
 
+    let activeLaunches = 0;
     button.addEventListener('click', async () => {
-      if (button.disabled) return;
-      button.disabled = true;
+      if (activeLaunches >= 3) return;
+      activeLaunches++;
       try {
         const options = {
           particleCount: window.innerWidth < 768 ? 65 : 100,
@@ -99,7 +99,7 @@
       } catch (error) {
         console.warn('[Che Comics] No se pudo lanzar el confeti.', error);
       } finally {
-        button.disabled = false;
+        activeLaunches--;
       }
     });
   }
