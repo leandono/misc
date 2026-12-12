@@ -1,12 +1,17 @@
-// Cash price
+// El precio vigente ya incluye la oferta. Redondear una sola vez a centavos.
+var CASH_DISCOUNT = 20;
+var CASH_DISCOUNT_SHOW = true;
+function cheCashAmount(price, discount) {
+  const cents = Math.round(price * 100);
+  return Math.round((cents * (100 - discount)) / 100) / 100;
+}
+
 if (
   typeof jQuery !== "undefined" &&
   typeof Intl === "object" &&
   typeof Intl.NumberFormat !== "undefined"
 ) {
-  var CASH_DISCOUNT = 20;
   var CASH_TEXT = "OFF transferencia";
-  var CASH_DISCOUNT_SHOW = true;
   var INSTALLMENTS_SHOW = true;
   var INSTALLMENTS_ALT_SHOW = false;
   var INSTALLMENTS_ALT_NUMBER = 3;
@@ -19,56 +24,15 @@ if (
     '<span class="preorders-badge" style="margin-left: 4px; padding: 2px 5px; border-radius: 4px; background: #d92d20; color: #fff; font-size: 10px; font-weight: 700; line-height: 1; vertical-align: middle;">NUEVO!</span>';
 
   jQuery(document).ready(function () {
-    var getPriceCash = function (discount, priceStr) {
-      if (
-        discount &&
-        priceStr &&
-        priceStr.startsWith("$") &&
-        priceStr.includes(",")
-      ) {
-        var price = priceStr
-          .replace("$", "")
-          .replace(/\./g, "")
-          .replace(",", ".");
-        var priceInt = parseFloat(price);
-        var discount = priceInt * (discount / 100);
-        var priceCash = priceInt - discount;
-        var formatter = new Intl.NumberFormat("es-AR", {
-          style: "decimal",
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        });
-        return {
-          str: formatter.format(priceCash).trim(),
-          int: priceCash,
-        };
-      }
-    };
-
-    var getPriceCard = function (installments, priceStr) {
-      if (
-        installments > 1 &&
-        priceStr &&
-        priceStr.startsWith("$") &&
-        priceStr.includes(",")
-      ) {
-        var price = priceStr
-          .replace("$", "")
-          .replace(/\./g, "")
-          .replace(",", ".");
-        var priceInt = parseFloat(price);
-        var priceCard = Math.round((priceInt / installments) * 100) / 100;
-        var formatter = new Intl.NumberFormat("es-AR", {
-          style: "decimal",
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        });
-        return {
-          str: formatter.format(priceCard).trim(),
-          int: priceCard,
-        };
-      }
-    };
+    var formatter = new Intl.NumberFormat("es-AR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    // En oferta, el último importe es el precio actual y el primero está tachado.
+    function currentPrice(text) {
+      var amount = (text.match(/\$[\s\d.]+,\d{2}/g) || []).pop();
+      return amount ? Number(amount.replace(/[$\s.]/g, "").replace(",", ".")) : NaN;
+    }
 
     var appendCashDiscount = function (
       mainSelector,
@@ -86,21 +50,16 @@ if (
         return;
       }
 
-      var priceStr = main.find(priceSelector).text().trim();
-      // Get the last price shown
-      priceStr = priceStr
-        ? (priceStr.match(/\$\d+(\.\d{3})*,\d{2}/g) || []).pop()
-        : "";
-      var priceCash = getPriceCash(CASH_DISCOUNT, priceStr);
-
-      if (priceCash) {
+      var amount = currentPrice(main.find(priceSelector).text());
+      if (CASH_DISCOUNT > 0 && Number.isFinite(amount)) {
+        var priceCash = cheCashAmount(amount, CASH_DISCOUNT);
         priceAdditional.append(
           `<span class="checomics-cash-discount">${
             INSTALLMENTS_SHOW ? "o " : ""
-          }$${priceCash.str} ${textDiscount}</span>`,
+          }$${formatter.format(priceCash)} ${textDiscount}</span>`,
         );
 
-        if (FREE_SHIPPING_SHOW && priceCash.int >= FREE_SHIPPING_MIN) {
+        if (FREE_SHIPPING_SHOW && priceCash >= FREE_SHIPPING_MIN) {
           main
             .find(mediaSelector)
             .append(
@@ -120,78 +79,45 @@ if (
       jQuery(priceProductCard).length === 0 &&
       jQuery(priceProduct).length
     ) {
-      var priceSelector = jQuery(priceProduct).has("del").length
-        ? jQuery(priceProduct).clone().find("del").remove().end()
-        : jQuery(priceProduct);
-      var priceStr = priceSelector.text().trim();
-      var priceCard = getPriceCard(INSTALLMENTS_ALT_NUMBER, priceStr);
-      if (priceCard) {
+      var amount = currentPrice(jQuery(priceProduct).text());
+      if (INSTALLMENTS_ALT_NUMBER > 1 && Number.isFinite(amount)) {
+        var priceCard = Math.round((amount / INSTALLMENTS_ALT_NUMBER) * 100) / 100;
         jQuery(priceProductWrap).after(
           `<p class="product-vip__promo-installments text--primary">
             <i class="far fa-credit-card"></i>
-            <span class="product-vip__promo-installments-value"><strong>${INSTALLMENTS_ALT_NUMBER}</strong> cuotas sin interés de <strong>$${priceCard.str}</strong></span>
+            <span class="product-vip__promo-installments-value"><strong>${INSTALLMENTS_ALT_NUMBER}</strong> cuotas sin interés de <strong>$${formatter.format(priceCard)}</strong></span>
           </p>`,
         );
       }
     }
 
-    // Home
-    var homeItems = ".block-products-feed__product-wrapper";
-    var homePrice = ".block-products-feed__product-price";
-    var homePriceAdditional = ".block-products-feed__product-additional";
-    var homeItemsMedia = ".block-products-feed__product-media";
-    if (CASH_DISCOUNT_SHOW && jQuery(homeItems).length) {
-      jQuery(homeItems).each(function () {
-        appendCashDiscount(
-          this,
-          homePrice,
-          homePriceAdditional,
-          homeItemsMedia,
-          `(${CASH_DISCOUNT}% ${CASH_TEXT})`,
-        );
-      });
-    }
-
-    // Sale Home
-    var homeSaleItems = ".block-products-set__product-wrapper";
-    var homeSalePrice = ".block-products-set__product-price";
-    var homeSalePriceAdditional = ".block-products-set__product-additional";
-    var homeSaleItemsMedia = ".block-products-set__product-media";
-    if (CASH_DISCOUNT_SHOW && jQuery(homeSaleItems).length) {
-      jQuery(homeSaleItems).each(function () {
-        appendCashDiscount(
-          this,
-          homeSalePrice,
-          homeSalePriceAdditional,
-          homeSaleItemsMedia,
-          `(${CASH_DISCOUNT}% ${CASH_TEXT})`,
-        );
-      });
-    }
-
-    // Products
-    var productsItems = ".products-feed__product-wrapper";
-    var productsPrice = ".products-feed__product-price";
-    var productsPriceAdditional = ".products-feed__product-additional";
-    var productsItemsMedia = ".products-feed__product-media";
-    if (CASH_DISCOUNT_SHOW && jQuery(productsItems).length) {
-      setInterval(function () {
-        jQuery(productsItems).each(function () {
-          var productsPriceAdditionalText = jQuery(this)
-            .find(productsPriceAdditional)
-            .text()
-            .trim();
-          if (!productsPriceAdditionalText.includes(CASH_TEXT)) {
-            appendCashDiscount(
-              this,
-              productsPrice,
-              productsPriceAdditional,
-              productsItemsMedia,
-              `(${CASH_DISCOUNT}% ${CASH_TEXT})`,
-            );
-          }
+    if (CASH_DISCOUNT_SHOW) {
+      function addPrices(root, prefix) {
+        var item = "." + prefix + "__product";
+        jQuery(root).find(item + "-wrapper").addBack(item + "-wrapper").each(function () {
+          appendCashDiscount(
+            this,
+            item + "-price",
+            item + "-additional",
+            item + "-media",
+            `(${CASH_DISCOUNT}% ${CASH_TEXT})`,
+          );
         });
-      }, 1000);
+      }
+      addPrices(document, "block-products-feed");
+      addPrices(document, "block-products-set");
+      addPrices(document, "products-feed");
+
+      // Empretienda agrega las tandas de «Ver más» a la grilla.
+      document.querySelectorAll(".products-feed__products").forEach(function (grid) {
+        new MutationObserver(function (changes) {
+          for (const change of changes) {
+            for (const node of change.addedNodes) {
+              if (node.nodeType === 1) addPrices(node, "products-feed");
+            }
+          }
+        }).observe(grid, { childList: true });
+      });
     }
 
     // Preorders Navbar
@@ -280,73 +206,3 @@ if (
     }, 1000);
   }
 }
-
-// // Fix ML
-// function get_mercadopago_installments(callback) {
-//   if (medios_pago.mercadopago) {
-//     var installments = {
-//       2: {
-//         setup: false,
-//         free: [],
-//       },
-
-//       3: {
-//         setup: false,
-//         free: [],
-//       },
-
-//       6: {
-//         setup: false,
-//         free: [],
-//       },
-
-//       9: {
-//         setup: false,
-//         free: [],
-//       },
-
-//       12: {
-//         setup: false,
-//         free: [],
-//       },
-
-//       18: {
-//         setup: false,
-//         free: [],
-//       },
-
-//       24: {
-//         setup: false,
-//         free: [],
-//       },
-//     };
-
-//     Mercadopago.setPublishableKey(medios_pago.mercadopago_public_key);
-//     Mercadopago.getInstallments(
-//       {
-//         bin: "480543",
-//         amount: s_producto.precio,
-//       },
-
-//       function (status, response_b) {
-//         if (status === 200) {
-//           if (response_b.length) {
-//             response_b[0].payer_costs.forEach(function (item) {
-//               if (item.installment_rate === 0 && item.installments > 1) {
-//                 installments[item.installments.toString()].setup = true;
-//               }
-//             });
-
-//             return callback(false, installments);
-//           } else {
-//             return callback(false, installments);
-//           }
-//         } else {
-//           return callback(false, installments);
-//         }
-//       }
-//     );
-//   } else {
-//     return callback(false, null);
-//   }
-// }

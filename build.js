@@ -1,0 +1,131 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const { Script } = require("node:vm");
+const { SaxesParser } = require("saxes");
+
+const store = "https://www.checomics.com.ar";
+const feed = store + "/facebook/catalogo-facebook.xml";
+
+function parseCatalog(xml) {
+  const rows = [];
+  const ids = new Set();
+  const parser = new SaxesParser();
+  let item, field;
+  parser.on("doctype", () => {
+    throw Error("DOCTYPE inesperado");
+  });
+  parser.on("opentag", ({ name }) => {
+    if (name === "item") item = Object.create(null);
+    else if (item) {
+      field = name;
+      item[name] = "";
+    }
+  });
+  function append(text) {
+    if (field) item[field] += text;
+  }
+  parser.on("text", append);
+  parser.on("cdata", append);
+  parser.on("closetag", ({ name }) => {
+    field = null;
+    if (name !== "item") return;
+    const { id, title, link, image_link, availability, price, sale_price, product_type, description } =
+      item;
+    const finalPrice = (sale_price || price || "").trim();
+    if (
+      !id ||
+      ids.has(id) ||
+      !title?.trim() ||
+      new URL(link).origin !== store ||
+      !image_link?.startsWith("https://") ||
+      !["in stock", "out of stock"].includes(availability) ||
+      !/^\d+(?:\.\d{1,2})? ARS$/.test(finalPrice)
+    )
+      throw Error("Producto inválido o duplicado " + id);
+    ids.add(id);
+    const details = (description || "").split(
+      /Ver fotos para estimar estado|Todos los comics se envían/i,
+    )[0];
+    rows.push([
+      title.trim(),
+      link,
+      image_link,
+      availability === "in stock",
+      parseFloat(finalPrice),
+      (product_type || "") + " " + details,
+      sale_price ? Math.round(100 * (1 - parseFloat(sale_price) / parseFloat(price))) : 0,
+    ]);
+    item = null;
+  });
+  // El feed de la tienda puede incluir ampersands literales en los créditos.
+  parser.write(xml.replace(/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/g, "&amp;")).close();
+  if (!rows.length) throw Error("Catálogo vacío");
+  return rows;
+}
+
+function searchEnabled(value = "") {
+  const flag = value.trim().toLowerCase();
+  if (flag === "true") return true;
+  if (flag === "false" || !flag) return false;
+  throw Error("CHE_SEARCH_ENABLED debe ser true o false");
+}
+
+function bundle(rows, lastCount = 0) {
+  const read = (name) => fs.readFileSync(path.join(__dirname, name), "utf8");
+  // Con la búsqueda apagada, conservar el recuento para validar la reactivación.
+  const count = rows?.length ?? lastCount;
+  let source = `// Che Comics catalog ${count} search ${Boolean(rows)}\n${read("checomics.js")}\n`;
+  if (rows) {
+    if (!rows.length) throw Error("Catálogo vacío");
+    const data = JSON.stringify(rows).replace(/</g, "\\u003c");
+    source += `;(${read("search.js")})(${data});\n`;
+  }
+  new Script(source);
+  return source;
+}
+
+async function download(url, allowMissing = false) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(35000) });
+  if (allowMissing && response.status === 404) return "";
+  if (!response.ok) throw Error(url + " HTTP " + response.status);
+  return response.text();
+}
+
+async function main() {
+  const enabled = searchEnabled(process.env.CHE_SEARCH_ENABLED);
+  let lastCount = 0;
+  const project = process.env.PAGES_PROJECT;
+  let previous = "";
+  if (project) {
+    if (!/^[a-z0-9-]+$/.test(project)) throw Error("Proyecto Pages inválido");
+    previous = await download(`https://${project}.pages.dev/checomics.js`, true);
+    const header = previous.match(/^\/\/ Che Comics catalog (\d+) search (?:true|false)\n/);
+    if (previous && !header) throw Error("El proyecto no corresponde al buscador");
+    lastCount = Number(header?.[1] || 0);
+  }
+  let rows;
+  if (enabled) {
+    const xml = process.argv[2] ? fs.readFileSync(process.argv[2], "utf8") : await download(feed);
+    rows = parseCatalog(xml);
+    if (rows.length < lastCount * 0.8)
+      throw Error("Revisar la caída del catálogo antes de publicar");
+  }
+  const source = bundle(rows, lastCount);
+  fs.mkdirSync("dist", { recursive: true });
+  fs.writeFileSync("dist/checomics.js", source);
+  const changed = source !== previous;
+  console.log(
+    rows ? `Buscador Che · ${rows.length} productos, ${rows.filter((r) => r[3]).length} en stock.`
+         : "Buscador Empretienda. Sin catálogo integrado.",
+    changed ? "JS generado" : "Sin cambios",
+  );
+  if (process.env.GITHUB_OUTPUT)
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, "changed=" + changed + "\n");
+}
+
+if (require.main === module)
+  main().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+module.exports = { parseCatalog, bundle, searchEnabled };

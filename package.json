@@ -1,0 +1,11 @@
+{
+  "name": "checomics-misc",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test build.test.js"
+  },
+  "dependencies": {
+    "saxes": "6.0.0"
+  }
+}
