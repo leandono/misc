@@ -48,7 +48,7 @@ function installCheRelated(rows) {
     heading.textContent = sold ? "Alternativas en stock" : "Cómics relacionados";
     const grid = document.createElement("div");
     grid.className = "che-grid";
-    for (const { row: [title, href, image, , price], artist, cover: subject } of matches) {
+    for (const { row: [title, href, image, , price], artist } of matches) {
       const card = document.createElement("a");
       card.href = href;
       const cover = document.createElement("img");
@@ -63,10 +63,10 @@ function installCheRelated(rows) {
       const amount = document.createElement("b");
       amount.textContent = money.format(price);
       copy.append(name);
-      if (artist || (subject && !title.toLowerCase().includes(subject.toLowerCase()))) {
+      if (artist) {
         const credit = document.createElement("span");
         credit.className = "che-artist";
-        credit.textContent = subject ? subject + " en tapa" : "Artista en común · " + artist;
+        credit.textContent = "Artista en común · " + artist;
         copy.append(credit);
       }
       copy.append(amount);
