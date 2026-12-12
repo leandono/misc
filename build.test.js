@@ -71,6 +71,35 @@ test("El paginador muestra y conserva su etiqueta con ambos buscadores", () => {
   }
 });
 
+test("Solo los agotados con aviso activo ofrecen WhatsApp con el título completo y la ficha", () => {
+  const source = require("node:fs").readFileSync(require.resolve("./navigation.js"), "utf8");
+  const location = { origin: "https://www.checomics.com.ar", pathname: "/marvel/x-men" };
+  const title = "X-Men #1 & #2";
+  const chat = "https://wa.me/5491173851573";
+  function aviso(enabled, sold) {
+    let link;
+    const document = {
+      querySelector: selector => ({
+        ".product-vip .product-vip__out-of-stock": sold ? { after(a) { link = a; } } : null,
+        ".product-vip__title": { textContent: title },
+        '.chat a[href^="https://wa.me/"]': { href: chat },
+      })[selector] ?? null,
+      createElement: () => ({ append() {}, setAttribute() {} }),
+    };
+    runInNewContext(source + "\ninstallCheRestock()", {
+      CHE_RESTOCK_WHATSAPP: enabled, document, location, URL, URLSearchParams,
+    });
+    return link;
+  }
+  assert.equal(aviso(false, true), undefined);
+  assert.equal(aviso(true, false), undefined);
+  const url = new URL(aviso(true, true).href);
+  assert.equal(url.origin + url.pathname, chat);
+  const message = url.searchParams.get("text");
+  assert.ok(message.includes(title));
+  assert.ok(message.includes(location.origin + location.pathname));
+});
+
 const lookupFactory = runInNewContext(
   "(" + require("node:fs").readFileSync(require.resolve("./search-index.js"), "utf8") + ")",
 );

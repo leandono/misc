@@ -1,4 +1,35 @@
 // Comportamiento de la tienda independiente del buscador elegido.
+function installCheRestock() {
+  if (!CHE_RESTOCK_WHATSAPP) return;
+  const sold = document.querySelector(".product-vip .product-vip__out-of-stock");
+  if (!sold || document.querySelector("#che-restock")) return;
+  const chat = document.querySelector('.chat a[href^="https://wa.me/"]');
+  const title = document.querySelector(".product-vip__title")?.textContent.trim();
+  if (!chat || !title) return;
+  const url = new URL(chat.href);
+  if (!/^\/\d+\/?$/.test(url.pathname)) return;
+  const link = document.querySelector('link[rel="canonical"]')?.href || location.origin + location.pathname;
+  url.searchParams.set("text", `¡Hola! 👋 Me interesa este cómic y vi que está agotado.
+
+*${title}*
+
+¿Me avisarías si lo volvés a conseguir?
+
+${link}`);
+  const button = document.createElement("a");
+  button.id = "che-restock";
+  button.href = url.href;
+  button.target = "_blank";
+  button.rel = "noopener noreferrer";
+  const label = "Avisame si vuelve a ingresar";
+  button.setAttribute("aria-label", label + " por WhatsApp");
+  const icon = document.createElement("i");
+  icon.className = "fab fa-whatsapp";
+  icon.setAttribute("aria-hidden", "true");
+  button.append(icon, label);
+  sold.after(button);
+}
+
 if (typeof jQuery !== "undefined") jQuery(function () {
   const css = document.createElement("style");
   css.textContent = `
@@ -20,10 +51,14 @@ if (typeof jQuery !== "undefined") jQuery(function () {
   .category-feed__head>div:has(.field--product_order){width:250px}
   .category-feed__head>div:has(.breadcrumb){width:calc(100% - 250px)}
 }
+#che-restock{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;margin-top:10px;padding:10px 8px;min-height:46px;border-radius:10px;background:#eaf6ee;color:#10553c;text-decoration:none;font-size:clamp(15px,4vw,17px);line-height:1.25;font-weight:500;text-align:center}
+#che-restock i{font-size:21px}
+#che-restock:hover,#che-restock:focus-visible{background:#d8efdf;color:#0b422d}
 .che-cart-note{padding:10px 12px;background:#edf6ef;color:#164b36;font-size:14px;line-height:1.35;text-align:left}
 .che-cart-note>div{display:block;font-size:15px;margin-bottom:2px}
 `;
   document.head.append(css);
+  installCheRestock();
 
   const cart = document.querySelector("#cart-sidenav .cart-sidenav__content");
   if (cart && CART_TRANSFER_NOTE_SHOW && CASH_DISCOUNT_SHOW && CASH_DISCOUNT > 0) {

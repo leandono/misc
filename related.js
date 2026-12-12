@@ -80,7 +80,7 @@ function installCheRelated(rows) {
     }
     section.append(heading, grid);
     document.head.append(style);
-    if (sold) sold.after(section);
+    if (sold) (product.querySelector("#che-restock") || sold).after(section);
     else product.append(section);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true });

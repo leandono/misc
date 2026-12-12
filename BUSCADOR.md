@@ -51,6 +51,12 @@ Con Node 24, ejecutá `npm ci`, `npm test` y `npm run build` con el valor elegid
 
 El buscador muestra los disponibles primero y conserva los agotados con la etiqueta «Sin stock». Calcula la transferencia sobre el precio vigente, con la oferta ya aplicada. Las categorías salen del menú. El stock y los precios corresponden al último catálogo publicado. La ficha confirma la disponibilidad actual.
 
+## Aviso de reposición por WhatsApp
+
+`CHE_RESTOCK_WHATSAPP` agrega «Avisame si vuelve a ingresar» debajo de «Sin stock» y antes de las alternativas. Funciona con cualquiera de los dos buscadores. Toma el número del botón flotante de WhatsApp de Empretienda. Si falta el enlace o el número, se omite el botón.
+
+Al pulsarlo, se abre WhatsApp con un borrador que incluye el título y el enlace de la ficha. El cliente debe enviarlo. La tienda responde manualmente cuando vuelve a conseguir el ejemplar.
+
 ## Recomendaciones en las fichas
 
 Con el catálogo del buscador activo, hay dos opciones independientes en `checomics.js`.
