@@ -113,29 +113,6 @@ if (
     // Product
     var priceProductWrap = ".product-vip__price";
     var priceProduct = ".product-vip__price-value";
-    var priceProductTransfer = ".product-vip__promo-transfer-value";
-    if (
-      CASH_DISCOUNT_SHOW &&
-      jQuery(priceProduct).length &&
-      jQuery(priceProductTransfer).length
-    ) {
-      var priceSelector = jQuery(priceProduct).has("del").length
-        ? jQuery(priceProduct).clone().find("del").remove().end()
-        : jQuery(priceProduct);
-      var priceStr = priceSelector.text().trim();
-      var priceCash = getPriceCash(CASH_DISCOUNT, priceStr);
-      if (
-        priceCash &&
-        !jQuery(priceProductTransfer).find(".checomics-product-cash").length
-      ) {
-        jQuery(priceProductTransfer).append(
-          ' <strong class="checomics-product-cash">$' +
-            priceCash.str +
-            "</strong>",
-        );
-      }
-    }
-
     var priceProductCard = ".product-vip__promo-installments";
 
     if (
