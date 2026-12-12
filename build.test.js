@@ -45,3 +45,28 @@ test("El buscador se incluye para todos sin sortear ni guardar grupos", () => {
   assert.match(js, /installCheSearch/);
   assert.doesNotMatch(js, /localStorage|Math\.random/);
 });
+
+test("El paginador muestra y conserva su etiqueta con ambos buscadores", () => {
+  for (const js of [bundle(undefined), bundle(parseCatalog(xml))]) {
+    const more = { dataset: {} };
+    const document = {
+      head: { append() {} },
+      createElement: () => ({}),
+      querySelector: selector => ({
+        ".products-feed__products": {},
+        "#products_feed-btn": more,
+      })[selector],
+    };
+    const ready = [];
+    const jQuery = () => ({ ready: cb => ready.push(cb) });
+    const context = {
+      document, location: { pathname: "/marvel" }, window: { addEventListener() {} },
+      performance: { getEntriesByType: () => [{type: "navigate"}] },
+      jQuery: arg => typeof arg === "function" ? arg() : jQuery(),
+      setTimeout() {}, setInterval() {},
+    };
+    runInNewContext(js, context);
+    assert.equal(more.textContent, "Ver más cómics");
+    assert.equal(more.dataset.label, more.textContent);
+  }
+});

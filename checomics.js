@@ -1,5 +1,8 @@
 // Configuración de la tienda. true activa Che Comics y false conserva Empretienda.
 var CHE_SEARCH_ENABLED = true;
+var CHE_REMEMBER_POSITION = true;
+var CHE_CONTINUE_LATEST = true;
+var CART_TRANSFER_NOTE_SHOW = true;
 var CASH_DISCOUNT = 20;
 var CASH_DISCOUNT_SHOW = true;
 var CASH_TEXT = "OFF transferencia";

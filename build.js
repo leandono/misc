@@ -70,6 +70,7 @@ function bundle(rows, lastCount = 0) {
   let source = `// Che Comics catalog ${count} search ${Boolean(rows)}\n`;
   source += "// Generado desde https://github.com/leandono/misc · Buscador controlado por CHE_SEARCH_ENABLED\n";
   source += read("checomics.js") + "\n";
+  source += read("navigation.js") + "\n";
   if (rows) {
     if (!rows.length) throw Error("Catálogo vacío");
     const data = JSON.stringify(rows).replace(/</g, "\\u003c");

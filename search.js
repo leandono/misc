@@ -123,6 +123,11 @@ function installCheSearch(rows) {
 #che-results .che-category span{font-size:13px;white-space:nowrap;font-weight:500}
 #che-results .che-category:is(:hover,.che-active){background:#073a29}
 #che-results p{margin:0;padding:15px}
+@media(min-width:960px){
+.header-search__form{max-width:760px;margin-inline:auto}
+#che-results .che-prices{flex-shrink:0}
+.header-search:has(#che-results:not([hidden]))::after{content:"";position:absolute;inset:100% 0 auto;height:100vh;background:rgba(5,18,14,.46)}
+}
 @media(max-width:650px){
 #che-results a{padding:10px;gap:10px}
 #che-results .che-tools{padding:0 10px;font-size:13px}
@@ -324,6 +329,7 @@ function installCheSearch(rows) {
       } else field.removeAttribute("aria-activedescendant");
     });
     document.addEventListener("pointerdown", (e) => {
+      if (e.target === header && !panel.hidden) dismiss?.click();
       if (!host.contains(e.target)) close();
     });
     document.addEventListener("focusin", (e) => {
@@ -331,6 +337,39 @@ function installCheSearch(rows) {
     });
     (window.visualViewport || window).addEventListener("resize", fit);
     window.visualViewport?.addEventListener("scroll", fit);
+    if (CHE_REMEMBER_POSITION) {
+      // El estado pertenece a esta entrada del historial, no a futuras búsquedas.
+      list.addEventListener("click", (event) => {
+        if (!event.target.closest("a") || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const cheSearch = { value: field.value, top: list.scrollTop, rendered };
+        history.replaceState({ ...history.state, cheSearch }, "");
+      });
+      function restore(persisted) {
+        const saved = history.state?.cheSearch;
+        if (!saved) return;
+        const state = { ...history.state };
+        delete state.cheSearch;
+        history.replaceState(state, "");
+        if (persisted) {
+          fit();
+          return;
+        }
+        if (performance.getEntriesByType("navigation")[0]?.type !== "back_forward") return;
+        header.classList.add("header-search--visible");
+        field.value = saved.value;
+        render();
+        const fragment = document.createDocumentFragment();
+        while (rendered < Math.min(saved.rendered, hits.length)) appendBatch(fragment);
+        list.append(fragment);
+        fit();
+        list.scrollTop = saved.top;
+        if (matchMedia("(pointer:fine)").matches) field.focus({ preventScroll: true });
+      }
+      restore(false);
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) restore(true);
+      });
+    }
     if (document.activeElement === field) render();
   }
   if (window.jQuery) window.jQuery(() => setTimeout(mount, 0));

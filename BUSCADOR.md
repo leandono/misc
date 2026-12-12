@@ -29,6 +29,16 @@ El flujo corre al minuto 17 de cada hora, con cada push a main y manualmente. Us
 
 Solo se publica si cambia el JS. Con el buscador activo, el flujo se detiene si falla la lectura, si el XML está vacío o si el recuento baja más del 20 % frente al último catálogo publicado. El recuento se conserva al desactivar el buscador. Un error de generación deja activa la versión anterior.
 
+## Navegación y carrito
+
+La configuración se edita al inicio de `checomics.js`. El generador incluye `navigation.js` con cualquiera de los dos buscadores.
+
+- `CHE_CONTINUE_LATEST` permite que el enlace de Últimos Ingresos continúe en la tanda siguiente. Compara los enlaces de ambas listas en la misma pestaña durante 30 segundos. Si cambió la tanda o no hay almacenamiento de sesión, abre Productos desde el inicio.
+- `CHE_REMEMBER_POSITION` recupera la búsqueda y las tandas del catálogo al volver con Atrás. Se guarda la posición en la entrada de historial. Empretienda vuelve a cargar los productos si el navegador descartó la página. Una interacción durante la recuperación interrumpe el desplazamiento automático.
+- `CART_TRANSFER_NOTE_SHOW` muestra un aviso bajo el subtotal con el porcentaje de `CASH_DISCOUNT` cuando `CASH_DISCOUNT_SHOW` está activo. Empretienda sigue calculando todos los importes.
+
+Para probar estos cambios, abrí Ver más desde Últimos Ingresos, cargá otra tanda y volvé desde una ficha. Repetí con otra categoría ordenada por precio y con una búsqueda larga. Verificá que la X deje la lupa vacía y que el aviso del carrito desaparezca al vaciarlo.
+
 ## Prueba local
 
 Con Node 24, ejecutá `npm ci`, `npm test` y `npm run build` con el valor elegido en `checomics.js`. Si ya tenés el XML, ejecutá `node build.js ruta/al/catalogo.xml`. El resultado queda en `dist/checomics.js`. Editá las fuentes `checomics.js` y `search.js`. Probá la lupa, los precios al cargar más productos, las cuotas y el menú de preventas.
