@@ -21,7 +21,7 @@ if (typeof jQuery !== "undefined") jQuery(function () {
   .category-feed__head>div:has(.breadcrumb){width:calc(100% - 250px)}
 }
 .che-cart-note{padding:10px 12px;background:#edf6ef;color:#164b36;font-size:14px;line-height:1.35;text-align:left}
-.che-cart-note strong{display:block;font-size:15px;margin-bottom:2px}
+.che-cart-note>div{display:block;font-size:15px;margin-bottom:2px}
 `;
   document.head.append(css);
 
@@ -29,8 +29,10 @@ if (typeof jQuery !== "undefined") jQuery(function () {
   if (cart && CART_TRANSFER_NOTE_SHOW && CASH_DISCOUNT_SHOW && CASH_DISCOUNT > 0) {
     const note = document.createElement("li");
     note.className = "che-cart-note";
-    const title = document.createElement("strong");
-    title.textContent = CASH_DISCOUNT + "% OFF pagando por transferencia";
+    const title = document.createElement("div");
+    const benefit = document.createElement("strong");
+    benefit.textContent = CASH_DISCOUNT + "% OFF pagando por transferencia";
+    title.append("Tenés ", benefit);
     note.append(title, "Seleccioná Transferencia como medio de pago al finalizar tu compra.");
     function showNote() {
       const subtotal = cart.querySelector(".cart-sidenav__item--detail .cart-sidenav__detail-price")
