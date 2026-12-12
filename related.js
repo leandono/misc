@@ -8,7 +8,9 @@ function installCheRelated(rows) {
     const url = document.querySelector('link[rel="canonical"]')?.href || location.href;
     const current = rows.find(row => row[1] === url.split(/[?#]/)[0].replace(/\/$/, ""));
     if (!current) return;
-    const matches = cheRelated(rows, current, sold ? 2 : 4);
+    const matches = cheRelated(rows, current, sold ? 3 : 4);
+    // Reservar el tercer lugar de un agotado para otra tapa del personaje.
+    if (sold && matches.length === 3 && !matches[2].cover) matches.pop();
     if (!matches.length) return;
 
     const style = document.createElement("style");
@@ -46,7 +48,7 @@ function installCheRelated(rows) {
     heading.textContent = sold ? "Alternativas en stock" : "Cómics relacionados";
     const grid = document.createElement("div");
     grid.className = "che-grid";
-    for (const { row: [title, href, image, , price], artist } of matches) {
+    for (const { row: [title, href, image, , price], artist, cover: subject } of matches) {
       const card = document.createElement("a");
       card.href = href;
       const cover = document.createElement("img");
@@ -61,10 +63,10 @@ function installCheRelated(rows) {
       const amount = document.createElement("b");
       amount.textContent = money.format(price);
       copy.append(name);
-      if (artist) {
+      if (artist || (subject && !title.toLowerCase().includes(subject.toLowerCase()))) {
         const credit = document.createElement("span");
         credit.className = "che-artist";
-        credit.textContent = "Artista en común · " + artist;
+        credit.textContent = subject ? subject + " en tapa" : "Artista en común · " + artist;
         copy.append(credit);
       }
       copy.append(amount);

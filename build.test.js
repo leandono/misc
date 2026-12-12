@@ -199,7 +199,38 @@ test("Las dos secciones se activan por separado y manda el stock de la ficha abi
           return [];
         },
       });
-      assert.equal(requested, enabled ? (sold ? 2 : 4) : 0);
+      assert.equal(requested, enabled ? (sold ? 3 : 4) : 0);
     }
   }
+});
+
+test("Black Cat encuentra las tres tapas, incluso si sólo se describe en Key issue", () => {
+  const cat = comic("Black Cat #13 - Portada variante de Inhyuk Lee", "cat", false);
+  cat[5] += "Portada: Inhyuk LeeArte: Andres GenoletKey issue: Portada variante";
+  const hulk = comic("Sensational She-Hulk #1", "shehulk");
+  hulk[5] += "Portada: Kaare AndrewsArte: Andres GenoletKey issue: Portada variante";
+  const swimsuit = comic("Marvel Swimsuit Special - Variante firmada", "summer");
+  swimsuit[5] += "Key issue: Variante virgin exclusiva de Black Cat por J. Scott Campbell";
+  const first = comic("Amazing Spider-Man #35 - Variante exclusiva de Black Cat por Sabine Rich", "35");
+  const next = comic("Amazing Spider-Man #48 - Variante exclusiva de Black Cat por Ejikure", "48");
+  const story = comic("Spectacular Spider-Man #100", "story");
+  story[5] += "Key issue: Portada de Al Milgrom. Spidey y Black Cat se enfrentan a Kingpin.";
+  const rows = [swimsuit, hulk, story, first, cat, next];
+  const ranked = cheRelated(rows, cat);
+  assert.deepEqual(Array.from(ranked, m => m.row[1]), ["/35", "/48", "/summer"]);
+  assert.ok(ranked.every(m => m.cover === "Black Cat"));
+  assert.deepEqual(Array.from(cheRelated(rows, first, 2), m => m.row[1]), ["/48", "/summer"]);
+});
+
+test("El personaje en tapa supera a otra variante del mismo número y al artista", () => {
+  const current = comic("Amazing Spider-Man #5 - Portada variante de Mary Jane por R1C0", "5");
+  const same = comic("Amazing Spider-Man #5 - Variante de Venom", "5b");
+  const cover = comic("Ultimate Spider-Man #12 - Portada variante de Mary Jane por Jeehyung Lee", "12");
+  const artist = comic("Thor #9", "thor");
+  current[5] += "Portada: R1C0Arte: John Doe";
+  same[5] += "Portada: R1C0Arte: John Doe";
+  artist[5] += "Portada y arte: R1C0";
+  const ranked = cheRelated([artist, same, cover], current);
+  assert.deepEqual(Array.from(ranked, m => m.row[1]), ["/12", "/5b", "/thor"]);
+  assert.equal(ranked[2].artist, "R1C0");
 });
