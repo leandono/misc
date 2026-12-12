@@ -1,7 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { runInNewContext } = require("node:vm");
-const { parseCatalog, bundle, searchEnabled } = require("./build");
+const { parseCatalog, bundle } = require("./build");
 const xml = `<rss><channel><item>
 <id>1</id><title>Test &amp; #1</title><description>Eastman & Laird</description>
 <link>https://www.checomics.com.ar/test</link><image_link>https://example.org/1.jpg</image_link>
@@ -25,10 +25,9 @@ test("Frena un feed vacío, truncado o con datos incompatibles", () => {
     assert.throws(() => parseCatalog(invalid));
 });
 
-test("Solo true activa el buscador de Che Comics", () => {
-  for (const value of [undefined, "", "false", "False"]) assert.equal(searchEnabled(value), false);
-  for (const value of ["true", "True", " TRUE "]) assert.equal(searchEnabled(value), true);
-  for (const value of ["0", "100", "10%", "sí"]) assert.throws(() => searchEnabled(value));
+test("El generador lee un booleano de la configuración de la tienda", () => {
+  const { CHE_SEARCH_ENABLED } = require("./checomics.js");
+  assert.equal(typeof CHE_SEARCH_ENABLED, "boolean");
 });
 
 test("Al apagar la búsqueda se conservan precios y recuento sin cargar el catálogo", () => {

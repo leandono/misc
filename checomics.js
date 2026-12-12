@@ -1,6 +1,25 @@
-// El precio vigente ya incluye la oferta. Redondear una sola vez a centavos.
+// Configuración de la tienda. true activa Che Comics y false conserva Empretienda.
+var CHE_SEARCH_ENABLED = true;
 var CASH_DISCOUNT = 20;
 var CASH_DISCOUNT_SHOW = true;
+var CASH_TEXT = "OFF transferencia";
+var INSTALLMENTS_SHOW = true;
+var INSTALLMENTS_ALT_SHOW = false;
+var INSTALLMENTS_ALT_NUMBER = 3;
+var FREE_SHIPPING_MIN = 30000;
+var FREE_SHIPPING_SHOW = false;
+var PREORDERS_ENABLED = true;
+var PREORDERS_URL = "https://preventas.checomics.com.ar/";
+var PREORDERS_BADGE_ENABLED = false;
+var PREORDERS_BADGE_HTML =
+  '<span class="preorders-badge" style="margin-left: 4px; padding: 2px 5px; border-radius: 4px; background: #d92d20; color: #fff; font-size: 10px; font-weight: 700; line-height: 1; vertical-align: middle;">NUEVO!</span>';
+
+// El generador usa el mismo valor que queda publicado en el JS.
+if (typeof window === "undefined" && typeof module !== "undefined") {
+  module.exports = { CHE_SEARCH_ENABLED };
+}
+
+// El precio vigente ya incluye la oferta. Redondear una sola vez a centavos.
 function cheCashAmount(price, discount) {
   const cents = Math.round(price * 100);
   return Math.round((cents * (100 - discount)) / 100) / 100;
@@ -11,18 +30,6 @@ if (
   typeof Intl === "object" &&
   typeof Intl.NumberFormat !== "undefined"
 ) {
-  var CASH_TEXT = "OFF transferencia";
-  var INSTALLMENTS_SHOW = true;
-  var INSTALLMENTS_ALT_SHOW = false;
-  var INSTALLMENTS_ALT_NUMBER = 3;
-  var FREE_SHIPPING_MIN = 30000;
-  var FREE_SHIPPING_SHOW = false;
-  var PREORDERS_ENABLED = true;
-  var PREORDERS_URL = "https://preventas.checomics.com.ar/";
-  var PREORDERS_BADGE_ENABLED = false;
-  var PREORDERS_BADGE_HTML =
-    '<span class="preorders-badge" style="margin-left: 4px; padding: 2px 5px; border-radius: 4px; background: #d92d20; color: #fff; font-size: 10px; font-weight: 700; line-height: 1; vertical-align: middle;">NUEVO!</span>';
-
   jQuery(document).ready(function () {
     var formatter = new Intl.NumberFormat("es-AR", {
       minimumFractionDigits: 2,

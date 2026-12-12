@@ -63,13 +63,6 @@ function parseCatalog(xml) {
   return rows;
 }
 
-function searchEnabled(value = "") {
-  const flag = value.trim().toLowerCase();
-  if (flag === "true") return true;
-  if (flag === "false" || !flag) return false;
-  throw Error("CHE_SEARCH_ENABLED debe ser true o false");
-}
-
 function bundle(rows, lastCount = 0) {
   const read = (name) => fs.readFileSync(path.join(__dirname, name), "utf8");
   // Con la búsqueda apagada, conservar el recuento para validar la reactivación.
@@ -94,7 +87,8 @@ async function download(url, allowMissing = false) {
 }
 
 async function main() {
-  const enabled = searchEnabled(process.env.CHE_SEARCH_ENABLED);
+  const { CHE_SEARCH_ENABLED: enabled } = require("./checomics.js");
+  if (typeof enabled !== "boolean") throw Error("CHE_SEARCH_ENABLED debe ser true o false en checomics.js");
   let lastCount = 0;
   const project = process.env.PAGES_PROJECT;
   let previous = "";
@@ -130,4 +124,4 @@ if (require.main === module)
     console.error(error.message);
     process.exitCode = 1;
   });
-module.exports = { parseCatalog, bundle, searchEnabled };
+module.exports = { parseCatalog, bundle };

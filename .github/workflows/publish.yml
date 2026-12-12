@@ -27,8 +27,6 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       - id: build
-        env:
-          CHE_SEARCH_ENABLED: ${{ vars.CHE_SEARCH_ENABLED }}
         run: npm run build
       - name: Publicar solo si cambió el JS
         if: steps.build.outputs.changed == 'true' && env.PAGES_PROJECT != '' && github.ref == 'refs/heads/main'
