@@ -74,7 +74,9 @@ function bundle(rows, lastCount = 0) {
   const read = (name) => fs.readFileSync(path.join(__dirname, name), "utf8");
   // Con la búsqueda apagada, conservar el recuento para validar la reactivación.
   const count = rows?.length ?? lastCount;
-  let source = `// Che Comics catalog ${count} search ${Boolean(rows)}\n${read("checomics.js")}\n`;
+  let source = `// Che Comics catalog ${count} search ${Boolean(rows)}\n`;
+  source += "// Generado desde https://github.com/leandono/misc · Buscador controlado por CHE_SEARCH_ENABLED\n";
+  source += read("checomics.js") + "\n";
   if (rows) {
     if (!rows.length) throw Error("Catálogo vacío");
     const data = JSON.stringify(rows).replace(/</g, "\\u003c");
