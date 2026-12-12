@@ -8,14 +8,6 @@ function installCheSearch(rows) {
     if (!host || !header || !rows.length) return;
     const native = window.jQuery?.(field).data("autocomplete");
     if (native && (typeof native.dispose !== "function" || typeof native.disable !== "function")) return;
-    const normalize = (s) =>
-      s
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, " ")
-        .trim();
-    const compact = (s) => s.replace(/ /g, "");
     // El menú de Comics incluye las categorías secundarias que no figuran en el XML.
     const categories = new Map();
     for (const a of document.querySelectorAll(
@@ -25,61 +17,14 @@ function installCheSearch(rows) {
       const path = a.pathname.replace(/\/$/, "");
       const label = a.textContent.trim().replace(/\s+/g, " ");
       if (!path || path === "/productos" || !label || categories.has(path)) continue;
-      categories.set(path, { label, url: a.href, name: normalize(label) });
+      categories.set(path, { label, url: a.href });
     }
-    function matchingCategories(query) {
-      const terms = query.split(" ");
-      return [...categories.values()].filter(
-        ({ name }) =>
-          compact(name).startsWith(compact(query)) ||
-          terms.every((term) => name.split(" ").some((word) => word.startsWith(term))),
-      );
-    }
+    const { normalize, prepareIndex, lookup } = createCheLookup(rows, [...categories.values()], {
+      spanish: CHE_SEARCH_SPANISH,
+      suggest: CHE_SEARCH_SUGGESTIONS,
+    });
     const money = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" });
-    let index;
-    function prepareIndex() {
-      if (index) return;
-      index = rows.map(([title, url, image, stock, price, details, offer]) => {
-        const name = normalize(title);
-        return {
-          title,
-          url,
-          image,
-          stock,
-          price,
-          offer,
-          name,
-          flat: compact(name),
-          details: normalize(details),
-          numbers: name.match(/\b\d+\b/g) || [],
-        };
-      });
-    }
     if (window.requestIdleCallback) window.requestIdleCallback(prepareIndex);
-    function matches(query) {
-      prepareIndex();
-      const key = compact(query);
-      const words = query.split(" ");
-      const numbers = words.filter((w) => /^\d+$/.test(w));
-      const found = [];
-      for (const item of index) {
-        if (!numbers.every((n) => item.numbers.includes(n))) continue;
-        let rank = 0;
-        if (item.flat.startsWith(key)) rank = 4;
-        else if (item.flat.includes(key)) rank = 3;
-        else if (
-          words.every(
-            (w) =>
-              item.name.includes(w) ||
-              (["spiderman", "xmen", "ironman"].includes(w) && item.flat.includes(w)),
-          )
-        )
-          rank = 2;
-        else if (words.every((w) => item.name.includes(w) || item.details.includes(w))) rank = 1;
-        if (rank) found.push({ item, rank });
-      }
-      return found.sort((a, b) => b.item.stock - a.item.stock || b.rank - a.rank);
-    }
 
     const el = (tag, cls, value) => {
       const node = document.createElement(tag);
@@ -105,9 +50,9 @@ function installCheSearch(rows) {
 .che-close~#che-clear{right:52px;top:50%;transform:translateY(-50%)}
 #che-results{position:absolute;top:calc(100% + 6px);left:0;width:100%;background:#fff;color:#141d18;border-radius:0 0 10px 10px;box-shadow:0 4px 8px #09231529;text-align:left;text-transform:none;line-height:1.25;font-size:15px;overflow:hidden;z-index:10}
 #che-results[hidden]{display:none}
-#che-results a{display:flex;align-items:center;box-sizing:border-box;width:100%;gap:14px;padding:10px 16px;border:0;border-bottom:1px solid #e8eeea;background:white;text-decoration:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-#che-results a:hover,#che-results .che-active{background:#eaf5ee}
-#che-results a:focus-visible{outline:2px solid #10553c;outline-offset:-3px}
+#che-results a,#che-results .che-suggestion{display:flex;align-items:center;box-sizing:border-box;width:100%;gap:14px;padding:10px 16px;border:0;border-bottom:1px solid #e8eeea;background:white;text-decoration:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#che-results a:hover,#che-results .che-suggestion:hover,#che-results .che-active{background:#eaf5ee}
+#che-results a:focus-visible,#che-results .che-suggestion:focus-visible{outline:2px solid #10553c;outline-offset:-3px}
 #che-results .che-list{max-height:min(var(--room,55dvh),560px);overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom}
 #che-results .che-tools{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 16px;min-height:34px;font-size:14px;color:#274736;background:#eff5f1}
 #che-results img{width:68px;height:auto;aspect-ratio:2/3;object-fit:contain;background:#f1f2f1;flex:none}
@@ -122,6 +67,8 @@ function installCheSearch(rows) {
 #che-results .che-category{background:#10553c;color:#fff;justify-content:space-between;min-height:54px;font-weight:600}
 #che-results .che-category span{font-size:13px;white-space:nowrap;font-weight:500}
 #che-results .che-category:is(:hover,.che-active){background:#073a29}
+#che-results .che-suggestion{color:#10553c;min-height:54px;justify-content:space-between;overflow-wrap:anywhere}
+#che-results .che-suggestion b{white-space:normal;color:inherit}
 #che-results p{margin:0;padding:15px}
 @media(min-width:960px){
 .header-search__form{max-width:760px;margin-inline:auto}
@@ -129,7 +76,7 @@ function installCheSearch(rows) {
 .header-search:has(#che-results:not([hidden]))::after{content:"";position:absolute;inset:100% 0 auto;height:100vh;background:rgba(5,18,14,.46)}
 }
 @media(max-width:650px){
-#che-results a{padding:10px;gap:10px}
+#che-results a,#che-results .che-suggestion{padding:10px;gap:10px}
 #che-results .che-tools{padding:0 10px;font-size:13px}
 #che-results small{font-size:13px;text-wrap:balance}
 #che-results .che-prices{text-align:left;margin-top:4px;align-self:start}
@@ -152,6 +99,7 @@ function installCheSearch(rows) {
     let selected,
       hits = [],
       categoryHits = [],
+      suggestion = "",
       lastQuery = "";
     function fit() {
       if (panel.hidden) return;
@@ -213,9 +161,7 @@ function installCheSearch(rows) {
     list.addEventListener("scroll", loadMore, { passive: true });
     function render() {
       clear.hidden = !field.value;
-      const query = normalize(field.value)
-        .replace(/\b(spider|iron) man\b/g, "$1man")
-        .replace(/\bx men\b/g, "xmen");
+      const query = normalize(field.value);
       if (query.length < 2) {
         close();
         return;
@@ -223,9 +169,8 @@ function installCheSearch(rows) {
       if (!panel.hidden && query === lastQuery) return;
       const opening = panel.hidden;
       if (query !== lastQuery) {
-        hits = matches(query);
+        ({ hits, categoryHits, suggestion } = lookup(field.value));
         lastQuery = query;
-        categoryHits = matchingCategories(query);
       }
       const total = hits.length;
       list.scrollTop = 0;
@@ -244,8 +189,23 @@ function installCheSearch(rows) {
         link.append(el("span", "", categoryOnly ? "Ver →" : "Ver categoría →"));
         fragment.append(link);
       }
-      if (!total && !categoryHits.length)
+      if (suggestion) {
+        const button = el("button", "che-suggestion");
+        button.type = "button";
+        const prompt = el("span", "", "¿Quisiste decir ");
+        prompt.append(el("b", "", suggestion), "?");
+        const arrow = el("span", "", "→");
+        arrow.setAttribute("aria-hidden", "true");
+        button.append(prompt, arrow);
+        button.addEventListener("click", () => {
+          field.value = suggestion;
+          field.focus({ preventScroll: true });
+          render();
+        });
+        fragment.append(button);
+      } else if (!total && !categoryHits.length) {
         fragment.append(el("p", "", "Probá con una serie, un número, un personaje o una categoría."));
+      }
       rendered = 0;
       appendBatch(fragment);
       list.replaceChildren(fragment);
@@ -295,7 +255,8 @@ function installCheSearch(rows) {
       e.preventDefault();
       if (panel.hidden) return;
       const products = list.querySelectorAll(".che-item,.che-category");
-      if (selected) selected.click();
+      if (suggestion) list.querySelector(".che-suggestion").click();
+      else if (selected) selected.click();
       else if (products.length === 1 || (categoryHits.length && categoryHits[0].name === lastQuery))
         products[0].click();
       else if (products.length) products[0].focus();
@@ -311,7 +272,7 @@ function installCheSearch(rows) {
       if (e.target === clear || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
       e.preventDefault();
       if (e.key === "ArrowDown") loadMore();
-      const nodes = Array.from(list.querySelectorAll("a"));
+      const nodes = Array.from(list.querySelectorAll("a, .che-suggestion"));
       const i = nodes.indexOf(selected || document.activeElement);
       const next = e.key === "ArrowDown" ? Math.min(i + 1, nodes.length - 1) : i - 1;
       selected?.classList.remove("che-active");

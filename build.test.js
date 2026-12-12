@@ -70,3 +70,61 @@ test("El paginador muestra y conserva su etiqueta con ambos buscadores", () => {
     assert.equal(more.dataset.label, more.textContent);
   }
 });
+
+const lookupFactory = runInNewContext(
+  "(" + require("node:fs").readFileSync(require.resolve("./search-index.js"), "utf8") + ")",
+);
+function catalog(options) {
+  const rows = [
+    ["Spider-Man #1", "/spider", "", true, 20, "Historia de Peter Parker"],
+    ["Avengers #257", "/avengers", "", true, 20, "Nebula"],
+    ["Fantastic Four #200", "/ff", "", true, 20, "Doom"],
+    ["Captain America #750", "/cap", "", true, 20, "Capitán América"],
+    ["Batman #423", "/bat", "", false, 20, ""],
+    ["Batman #1", "/bat1", "", true, 20, ""],
+    ["Batmen #2", "/batmen", "", true, 20, ""],
+  ];
+  return lookupFactory(rows, [{ label: "Avengers Doomsday" }, { label: "Clásicos" }], options).lookup;
+}
+
+test("Las equivalencias ignoran tildes y conservan los números de ejemplar", () => {
+  const lookup = catalog();
+  for (const [query, url] of [
+    ["el hombre arana", "/spider"], ["HOMBRE ARAÑA #1", "/spider"],
+    ["los Vengadores 257", "/avengers"], ["LOS 4 FANTÁSTICOS 200", "/ff"],
+    ["Cuatro Fantasticos #200", "/ff"], ["capitan america", "/cap"],
+  ]) {
+    assert.deepEqual(Array.from(lookup(query).hits, h => h.item.url), [url]);
+  }
+  assert.equal(lookup("vengadores doomsday").categoryHits[0].label, "Avengers Doomsday");
+  assert.equal(lookup("4 fantasticos 201").hits.length, 0);
+  assert.equal(lookup("ff 200").hits.length, 0);
+});
+
+test("Sugiere una corrección comprobada sin tocar la búsqueda original", () => {
+  const lookup = catalog();
+  for (const [input, expected] of [
+    ["batmn", "Batman"], ["batmann", "Batman"], ["batmam", "Batman"],
+    ["batamn", "Batman"], ["spidr-man", "Spider-Man"], ["vengdores #257", "Vengadores #257"],
+    ["hombre arna", "Hombre Araña"], ["cláscos", "Clásicos"],
+  ]) {
+    const result = lookup(input);
+    assert.equal(result.hits.length, 0);
+    assert.equal(result.suggestion, expected);
+    const corrected = lookup(result.suggestion);
+    assert.ok(corrected.hits.length || corrected.categoryHits.length);
+  }
+  assert.equal(lookup("Batman").hits[0].item.stock, true);
+  for (const term of ["batmen", "avengers", "clásicos", "batmn 999", "batman 999", "123", "xyz"]) {
+    assert.ok(!lookup(term).suggestion);
+  }
+});
+
+test("Las equivalencias y las sugerencias se pueden apagar por separado", () => {
+  const english = catalog({ spanish: false });
+  assert.equal(english("hombre araña").hits.length, 0);
+  assert.equal(english("batmn").suggestion, "Batman");
+  const exact = catalog({ suggest: false });
+  assert.equal(exact("hombre araña").hits.length, 1);
+  assert.ok(!exact("batmn").suggestion);
+});

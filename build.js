@@ -74,7 +74,7 @@ function bundle(rows, lastCount = 0) {
   if (rows) {
     if (!rows.length) throw Error("Catálogo vacío");
     const data = JSON.stringify(rows).replace(/</g, "\\u003c");
-    source += `;(${read("search.js")})(${data});\n`;
+    source += `;(() => {\n${read("search-index.js")}\n${read("search.js")}\ninstallCheSearch(${data});\n})();\n`;
   }
   new Script(source);
   return source;

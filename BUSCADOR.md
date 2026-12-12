@@ -23,6 +23,12 @@ En la primera línea de configuración de `checomics.js`, cambiá `var CHE_SEARC
 
 Para volver a Empretienda, usá `false`. Si GitHub o Pages están caídos, podés restaurar en la tienda la URL anterior `https://cdn.jsdelivr.net/gh/leandono/misc@v0.47/checomics.js`.
 
+## Nombres en español y errores de escritura
+
+- `CHE_SEARCH_SPANISH` activa las equivalencias de [search-index.js](search-index.js). Para sumar un nombre, agregalo en el listado `names` de ese archivo. Se aceptan tildes y mayúsculas. Por ejemplo, «Los 4 Fantásticos #200» busca el número 200 de Fantastic Four.
+- `CHE_SEARCH_SUGGESTIONS` permite sugerir una búsqueda cuando faltan resultados y categorías. Para palabras de al menos cuatro letras, se admite una inserción, omisión, sustitución o inversión de dos letras contiguas. La propuesta tiene que dar resultados en el catálogo o en las categorías y respeta los números.
+- Un toque o Enter acepta la sugerencia. Para abrir un resultado único con el teclado, presioná Enter de nuevo. Todo se resuelve en la pestaña.
+
 ## Publicación
 
 El flujo corre al minuto 17 de cada hora, con cada push a main y manualmente. Usa las variables de GitHub Actions `CHE_SEARCH_PAGES_PROJECT` (che-comics-misc) y `CLOUDFLARE_ACCOUNT_ID`. La publicación requiere el secreto `CLOUDFLARE_API_TOKEN` con permiso de edición de Cloudflare Pages para la cuenta. El proyecto está dedicado al JS. La demo y preventas tienen proyectos independientes.
