@@ -1,13 +1,14 @@
 // build.js invoca esta función con los datos del XML ya procesados.
-function installCheSearch(rows) {
+function installCheSearch(rows, onReady) {
   function mount() {
     const field = document.querySelector(".header-search__input[name=q]");
-    if (!field?.form || document.querySelector("#che-results")) return;
+    if (!field?.form || document.querySelector("#che-results")) return onReady?.(null);
     const host = field.closest(".header-search__field");
     const header = field.closest(".header-search");
-    if (!host || !header || !rows.length) return;
+    if (!host || !header || !rows.length) return onReady?.(null);
     const native = window.jQuery?.(field).data("autocomplete");
-    if (native && (typeof native.dispose !== "function" || typeof native.disable !== "function")) return;
+    if (native && (typeof native.dispose !== "function" || typeof native.disable !== "function"))
+      return onReady?.(null);
     // El menú de Comics incluye las categorías secundarias que no figuran en el XML.
     const categories = new Map();
     for (const a of document.querySelectorAll(
@@ -19,7 +20,7 @@ function installCheSearch(rows) {
       if (!path || path === "/productos" || !label || categories.has(path)) continue;
       categories.set(path, { label, url: a.href });
     }
-    const { normalize, prepareIndex, lookup } = createCheLookup(rows, [...categories.values()], {
+    const { normalize, prepareIndex, lookup, byArtist } = createCheLookup(rows, [...categories.values()], {
       spanish: CHE_SEARCH_SPANISH,
       suggest: CHE_SEARCH_SUGGESTIONS,
     });
@@ -59,6 +60,7 @@ function installCheSearch(rows) {
 #che-results .che-copy{min-width:0;flex:1;overflow-wrap:anywhere}
 #che-results strong,#che-results small{display:block}
 #che-results small{font-size:14px;color:#495d53;margin-top:4px}
+#che-results .cc-role{color:#165d42;font-weight:500;font-size:13px}
 #che-results .che-prices{text-align:right;min-width:0}
 #che-results .che-transfer{display:block;color:#10553c;font-weight:500;font-size:14px;margin-top:3px}
 #che-results b{font-size:16px;color:#131c18;white-space:nowrap}
@@ -99,6 +101,7 @@ function installCheSearch(rows) {
     let selected,
       hits = [],
       categoryHits = [],
+      artistMode = false,
       suggestion = "",
       lastQuery = "";
     function fit() {
@@ -114,7 +117,7 @@ function installCheSearch(rows) {
       field.setAttribute("aria-expanded", "false");
       field.removeAttribute("aria-activedescendant");
     }
-    function card({ item, rank }) {
+    function card({ item, rank, role }) {
       const a = el("a", "che-item");
       a.href = item.url;
       const cover = el("img");
@@ -128,7 +131,8 @@ function installCheSearch(rows) {
       const [name, ...rest] = item.title.split(/ [–-] /);
       copy.append(el("strong", "", name));
       if (rest.length) copy.append(el("small", "", rest.join(" – ")));
-      if (rank === 1) copy.append(el("small", "", "Coincide en la ficha"));
+      if (role) copy.append(el("small", "cc-role", role));
+      else if (rank === 1) copy.append(el("small", "", "Coincide en la ficha"));
       const prices = el("span", "che-prices");
       if (item.stock) {
         const price = el("b", "", money.format(item.price));
@@ -161,7 +165,7 @@ function installCheSearch(rows) {
     list.addEventListener("scroll", loadMore, { passive: true });
     function render() {
       clear.hidden = !field.value;
-      const query = normalize(field.value);
+      const query = artistMode ? "artist:" + field.value : normalize(field.value);
       if (query.length < 2) {
         close();
         return;
@@ -169,7 +173,9 @@ function installCheSearch(rows) {
       if (!panel.hidden && query === lastQuery) return;
       const opening = panel.hidden;
       if (query !== lastQuery) {
-        ({ hits, categoryHits, suggestion } = lookup(field.value));
+        ({ hits, categoryHits, suggestion } = artistMode
+          ? byArtist(field.value, location.pathname)
+          : lookup(field.value));
         lastQuery = query;
       }
       const total = hits.length;
@@ -177,11 +183,9 @@ function installCheSearch(rows) {
       selected = null;
       field.removeAttribute("aria-activedescendant");
       const categoryOnly = categoryHits.length && !total;
-      count.textContent = categoryOnly
-        ? categoryHits.length === 1
-          ? "Categoría"
-          : "Categorías"
-        : total + (total === 1 ? " producto" : " productos");
+      if (artistMode) count.textContent = total + (total === 1 ? " cómic con " : " cómics con ") + field.value;
+      else if (categoryOnly) count.textContent = categoryHits.length === 1 ? "Categoría" : "Categorías";
+      else count.textContent = total + (total === 1 ? " producto" : " productos");
       const fragment = document.createDocumentFragment();
       for (const category of categoryHits) {
         const link = el("a", "che-category", category.label);
@@ -211,7 +215,7 @@ function installCheSearch(rows) {
       list.replaceChildren(fragment);
       panel.hidden = false;
       field.setAttribute("aria-expanded", "true");
-      if (opening) fit();
+      if (opening || artistMode) fit();
     }
     native?.disable();
     native?.dispose();
@@ -240,7 +244,10 @@ function installCheSearch(rows) {
     field.setAttribute("aria-label", "Buscar cómics");
     field.setAttribute("aria-controls", panel.id);
     field.setAttribute("aria-expanded", "false");
-    field.addEventListener("input", () => render());
+    field.addEventListener("input", () => {
+      artistMode = false;
+      render();
+    });
     field.addEventListener("focus", () => render());
     field.addEventListener("click", () => {
       if (panel.hidden) render();
@@ -298,11 +305,18 @@ function installCheSearch(rows) {
     });
     (window.visualViewport || window).addEventListener("resize", fit);
     window.visualViewport?.addEventListener("scroll", fit);
+    function openSearch(value, artist) {
+      header.classList.add("header-search--visible");
+      artistMode = artist;
+      field.value = value;
+      render();
+      if (matchMedia("(pointer:fine)").matches) field.focus({ preventScroll: true });
+    }
     if (CHE_REMEMBER_POSITION) {
       // El estado pertenece a esta entrada del historial, no a futuras búsquedas.
       list.addEventListener("click", (event) => {
         if (!event.target.closest("a") || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        const cheSearch = { value: field.value, top: list.scrollTop, rendered };
+        const cheSearch = { value: field.value, artistMode, top: list.scrollTop, rendered };
         history.replaceState({ ...history.state, cheSearch }, "");
       });
       function restore(persisted) {
@@ -316,15 +330,12 @@ function installCheSearch(rows) {
           return;
         }
         if (performance.getEntriesByType("navigation")[0]?.type !== "back_forward") return;
-        header.classList.add("header-search--visible");
-        field.value = saved.value;
-        render();
+        openSearch(saved.value, saved.artistMode);
         const fragment = document.createDocumentFragment();
         while (rendered < Math.min(saved.rendered, hits.length)) appendBatch(fragment);
         list.append(fragment);
         fit();
         list.scrollTop = saved.top;
-        if (matchMedia("(pointer:fine)").matches) field.focus({ preventScroll: true });
       }
       restore(false);
       window.addEventListener("pageshow", (event) => {
@@ -332,6 +343,9 @@ function installCheSearch(rows) {
       });
     }
     if (document.activeElement === field) render();
+    const openArtist = (name) => openSearch(name, true);
+    openArtist.hasOther = (name) => byArtist(name, location.pathname).hits.length > 0;
+    onReady?.(openArtist);
   }
   if (window.jQuery) window.jQuery(() => setTimeout(mount, 0));
   else if (document.readyState === "loading")

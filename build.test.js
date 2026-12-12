@@ -51,6 +51,7 @@ test("El paginador muestra y conserva su etiqueta con ambos buscadores", () => {
     const more = { dataset: {} };
     const document = {
       head: { append() {} },
+      querySelectorAll: () => [],
       createElement: () => ({}),
       querySelector: selector => ({
         ".products-feed__products": {},
@@ -73,27 +74,38 @@ test("El paginador muestra y conserva su etiqueta con ambos buscadores", () => {
 
 test("Solo los agotados con aviso activo ofrecen WhatsApp con el título completo y la ficha", () => {
   const source = require("node:fs").readFileSync(require.resolve("./navigation.js"), "utf8");
+  assert.doesNotMatch(source, /mask-image/);
   const location = { origin: "https://www.checomics.com.ar", pathname: "/marvel/x-men" };
   const title = "X-Men #1 & #2";
   const chat = "https://wa.me/5491173851573";
-  function aviso(enabled, sold) {
+  function aviso(enabled, sold, context = false, onProduct = true) {
     let link;
+    const bubble = { href: chat };
     const document = {
       querySelector: selector => ({
         ".product-vip .product-vip__out-of-stock": sold ? { after(a) { link = a; } } : null,
-        ".product-vip__title": { textContent: title },
-        '.chat a[href^="https://wa.me/"]': { href: chat },
+        ".product-vip__title": onProduct ? { textContent: title } : null,
+        '.chat a[href^="https://wa.me/"]': bubble,
       })[selector] ?? null,
       createElement: () => ({ append() {}, setAttribute() {} }),
     };
-    runInNewContext(source + "\ninstallCheRestock()", {
-      CHE_RESTOCK_WHATSAPP: enabled, document, location, URL, URLSearchParams,
+    runInNewContext(source + "\ninstallCheRestock(context)", {
+      CHE_RESTOCK_WHATSAPP: enabled, context, document, location, URL, URLSearchParams,
     });
-    return link;
+    return { link, bubbleHref: bubble.href };
   }
-  assert.equal(aviso(false, true), undefined);
-  assert.equal(aviso(true, false), undefined);
-  const url = new URL(aviso(true, true).href);
+  assert.equal(aviso(false, true).link, undefined);
+  assert.equal(aviso(true, false).link, undefined);
+  assert.equal(aviso(true, false, false).bubbleHref, chat);
+  assert.equal(aviso(false, false, true, false).bubbleHref, chat);
+  const contextual = new URL(aviso(false, false, true, true).bubbleHref);
+  assert.equal(contextual.origin + contextual.pathname, chat);
+  assert.match(contextual.searchParams.get("text"), /consulta sobre este cómic/);
+  assert.ok(contextual.searchParams.get("text").includes(title));
+  assert.ok(contextual.searchParams.get("text").endsWith(location.origin + location.pathname));
+  const both = aviso(true, true, true, true);
+  assert.match(new URL(both.bubbleHref).searchParams.get("text"), /consulta/);
+  const url = new URL(both.link.href);
   assert.equal(url.origin + url.pathname, chat);
   const message = url.searchParams.get("text");
   assert.ok(message.includes(title));
@@ -101,7 +113,8 @@ test("Solo los agotados con aviso activo ofrecen WhatsApp con el título complet
 });
 
 const lookupFactory = runInNewContext(
-  "(" + require("node:fs").readFileSync(require.resolve("./search-index.js"), "utf8") + ")",
+  require("node:fs").readFileSync(require.resolve("./credits.js"), "utf8") + "\n" +
+  require("node:fs").readFileSync(require.resolve("./search-index.js"), "utf8") + "\ncreateCheLookup",
 );
 function catalog(options) {
   const rows = [
@@ -262,4 +275,37 @@ test("El personaje en tapa supera a otra variante del mismo número y al artista
   const ranked = cheRelated([artist, same, cover], current);
   assert.deepEqual(Array.from(ranked, m => m.row[1]), ["/12", "/5b", "/thor"]);
   assert.equal(ranked[2].artist, "R1C0");
+});
+
+test("Los créditos excluyen homenajes y la ficha abierta, agrupan roles y priorizan el stock", () => {
+  const rows = [
+    comic("Batman #619", "batman"), comic("X-Men #1", "xmen", false),
+    comic("Wonder Woman #1", "wonder"), comic("Superman #1", "superman"),
+  ];
+  rows[0][1] = "https://www.checomics.com.ar/batman";
+  rows[0][5] += "Guión: Jeph LoebPortada y arte: Jim LeeKey issue: Hush";
+  rows[1][5] += "Guión: Jim Lee y Chris ClaremontPortada y arte: Jim LeeKey issue: Firmado";
+  rows[2][5] += "Guión: Tom KingPortada: Jim Lee, Scott WilliamsArte: Daniel Sampere";
+  rows[3][5] += "Guión: Varios artistasPortada: Jim Lee Jr.Arte: Entre otrosKey issue: Homenaje a Jim Lee";
+  const { byArtist, lookup } = lookupFactory(rows, []);
+  const results = byArtist("JIM LEE", "/batman/").hits;
+  assert.deepEqual(Array.from(results, x => [x.item.url, x.role]), [
+    ["/wonder", "Portada"], ["/xmen", "Guión · Portada y arte"],
+  ]);
+  assert.equal(lookup("Jim Lee").hits.length, 4);
+  assert.equal(byArtist("Chris Claremont", "/xmen").hits.length, 0);
+  assert.equal(byArtist("Varios artistas", "/").hits.length, 0);
+});
+
+test("Guión, portada y arte admite nombres compuestos, tildes y varios autores", () => {
+  const item = comic("Test #1", "test");
+  item[5] += "Guión, portada y arte: José Luis García-López & John Byrne; Todd McFarlaneEstado bueno";
+  const { byArtist } = lookupFactory([item], []);
+  for (const name of ["Jose Luis Garcia Lopez", "John Byrne", "Todd McFarlane"])
+    assert.equal(byArtist(name, "/").hits[0].role, "Guión, portada y arte");
+});
+
+test("La descripción no agrega bordes decorativos y muestra lupa solo con un autor por línea", () => {
+  const descSource = require("node:fs").readFileSync(require.resolve("./description.js"), "utf8");
+  assert.doesNotMatch(descSource, /border-left/);
 });

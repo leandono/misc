@@ -143,5 +143,18 @@ function createCheLookup(rows, categories, { spanish = true, suggest = true } = 
       result.suggestion = correction(input.trim());
     return result;
   }
-  return { normalize, prepareIndex, lookup };
+  let credits;
+  function byArtist(name, currentPath) {
+    prepareIndex();
+    credits ??= cheCreditIndex(rows, normalize);
+    const hits = [];
+    for (const [id, roles] of credits.get(normalize(name)) || []) {
+      const item = index[id];
+      if (item.url.replace(/^https?:\/\/[^/]+|\/+$/g, "") === currentPath.replace(/\/+$/, "")) continue;
+      hits.push({ item, rank: 3, role: [...roles].join(" · ") });
+    }
+    hits.sort((a, b) => b.item.stock - a.item.stock);
+    return { hits, categoryHits: [] };
+  }
+  return { normalize, prepareIndex, lookup, byArtist };
 }

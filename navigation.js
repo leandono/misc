@@ -1,14 +1,18 @@
 // Comportamiento de la tienda independiente del buscador elegido.
-function installCheRestock() {
-  if (!CHE_RESTOCK_WHATSAPP) return;
-  const sold = document.querySelector(".product-vip .product-vip__out-of-stock");
-  if (!sold || document.querySelector("#che-restock")) return;
+function installCheRestock(context) {
+  if (!CHE_RESTOCK_WHATSAPP && !context) return;
   const chat = document.querySelector('.chat a[href^="https://wa.me/"]');
   const title = document.querySelector(".product-vip__title")?.textContent.trim();
   if (!chat || !title) return;
   const url = new URL(chat.href);
   if (!/^\/\d+\/?$/.test(url.pathname)) return;
   const link = document.querySelector('link[rel="canonical"]')?.href || location.origin + location.pathname;
+  if (context) {
+    url.searchParams.set("text", `¡Hola! Tengo una consulta sobre este cómic.\n\n*${title}*\n\n${link}`);
+    chat.href = url.href;
+  }
+  const sold = CHE_RESTOCK_WHATSAPP && document.querySelector(".product-vip .product-vip__out-of-stock");
+  if (!sold || document.querySelector("#che-restock")) return;
   url.searchParams.set("text", `¡Hola! 👋 Me interesa este cómic y vi que está agotado.
 
 *${title}*
@@ -59,7 +63,41 @@ if (typeof jQuery !== "undefined") jQuery(function () {
 .che-cart-note>div{display:block;font-size:15px;margin-bottom:2px}
 `;
   document.head.append(css);
-  installCheRestock();
+  installCheRestock(CHE_CONTEXT_WHATSAPP);
+
+  const categories = CHE_CATEGORY_FADE && document.querySelector(".block-categories-carrousel");
+  if (categories && typeof IntersectionObserver !== "undefined") {
+    // UIkit mueve la lista con transform. El degradado visual se define en el CSS de la tienda.
+    let edges, currentSlider, currentLinks;
+    function refresh(slider, links) {
+      const bounds = slider.getBoundingClientRect();
+      let left = false, right = false;
+      for (const link of links) {
+        const rect = link.getBoundingClientRect();
+        if (!rect.width) continue;
+        if (rect.left < bounds.left - 1) left = true;
+        if (rect.right > bounds.right + 1) right = true;
+      }
+      if (left || right) slider.dataset.cheFade = left && right ? "both" : left ? "left" : "right";
+      else delete slider.dataset.cheFade;
+    }
+    const update = () => currentSlider && refresh(currentSlider, currentLinks);
+    function bindSlider() {
+      edges?.disconnect();
+      currentSlider = categories.querySelector(".block-categories-carrousel__slider-container");
+      if (!currentSlider) return;
+      currentLinks = currentSlider.querySelectorAll("ul a");
+      edges = new IntersectionObserver(update,
+        { root: currentSlider, rootMargin: "0px 1px", threshold: [0, 1] });
+      currentLinks.forEach(link => edges.observe(link));
+      update();
+    }
+    bindSlider();
+    categories.addEventListener("transitionend", update);
+    categories.addEventListener("touchend", () => requestAnimationFrame(update), { passive: true });
+    window.addEventListener("resize", update);
+    new MutationObserver(bindSlider).observe(categories, { childList: true, subtree: true });
+  }
 
   const cart = document.querySelector("#cart-sidenav .cart-sidenav__content");
   if (cart && CART_TRANSFER_NOTE_SHOW && CASH_DISCOUNT_SHOW && CASH_DISCOUNT > 0) {

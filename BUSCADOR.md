@@ -42,6 +42,7 @@ La configuración se edita al inicio de `checomics.js`. El generador incluye `na
 - `CHE_CONTINUE_LATEST` permite que el enlace de Últimos Ingresos continúe en la tanda siguiente. Compara los enlaces de ambas listas en la misma pestaña durante 30 segundos. Si cambió la tanda o no hay almacenamiento de sesión, abre Productos desde el inicio.
 - `CHE_REMEMBER_POSITION` recupera la búsqueda y las tandas del catálogo al volver con Atrás. Se guarda la posición en la entrada de historial. Empretienda vuelve a cargar los productos si el navegador descartó la página. Una interacción durante la recuperación interrumpe el desplazamiento automático.
 - `CART_TRANSFER_NOTE_SHOW` muestra un aviso bajo el subtotal con el porcentaje de `CASH_DISCOUNT` cuando `CASH_DISCOUNT_SHOW` está activo. Empretienda sigue calculando todos los importes.
+- `CHE_CATEGORY_FADE` marca `.block-categories-carrousel__slider-container` con `data-che-fade="right"`, `"left"` o `"both"` cuando hay categorías ocultas hacia ese extremo. Si entran todas en pantalla, quita el atributo. El degradado visual (`mask-image`) vive en el CSS personalizado de Empretienda.
 
 Para probar estos cambios, abrí Ver más desde Últimos Ingresos, cargá otra tanda y volvé desde una ficha. Repetí con otra categoría ordenada por precio y con una búsqueda larga. Verificá que la X deje la lupa vacía y que el aviso del carrito desaparezca al vaciarlo.
 
@@ -51,11 +52,17 @@ Con Node 24, ejecutá `npm ci`, `npm test` y `npm run build` con el valor elegid
 
 El buscador muestra los disponibles primero y conserva los agotados con la etiqueta «Sin stock». Calcula la transferencia sobre el precio vigente, con la oferta ya aplicada. Las categorías salen del menú. El stock y los precios corresponden al último catálogo publicado. La ficha confirma la disponibilidad actual.
 
-## Aviso de reposición por WhatsApp
+## WhatsApp contextual y aviso de reposición
 
-`CHE_RESTOCK_WHATSAPP` agrega «Avisame si vuelve a ingresar» debajo de «Sin stock» y antes de las alternativas. Funciona con cualquiera de los dos buscadores. Toma el número del botón flotante de WhatsApp de Empretienda. Si falta el enlace o el número, se omite el botón.
+- `CHE_CONTEXT_WHATSAPP` actualiza el botón flotante de WhatsApp dentro de las fichas de producto para incluir el título y el enlace del cómic en una consulta predeterminada. En la portada y las categorías conserva el enlace general de la tienda.
+- `CHE_RESTOCK_WHATSAPP` agrega «Avisame si vuelve a ingresar» debajo de «Sin stock» y antes de las alternativas. Funciona con cualquiera de los dos buscadores. Toma el número del botón flotante de WhatsApp de Empretienda. Si falta el enlace o el número, se omite el botón.
 
 Al pulsarlo, se abre WhatsApp con un borrador que incluye el título y el enlace de la ficha. El cliente debe enviarlo. La tienda responde manualmente cuando vuelve a conseguir el ejemplar.
+
+## Descripción de producto y créditos clickeables
+
+- `CHE_PRODUCT_DESCRIPTION` reordena y presenta las fichas que siguen la estructura habitual (`Cómic:`, `Año:`, créditos, `Key issue:`, estado y nota de embalaje), ubicando `Key issue` primero con jerarquía tipográfica sobre fondo limpio, una grilla alineada para la ficha técnica, `Estado del ejemplar` separado y la nota de embalaje al pie. Funciona con ambos buscadores y deja intactas las publicaciones con otro formato.
+- `CHE_ARTIST_LINKS` convierte en botones de búsqueda los autores acreditados en `Guión`, `Portada` y `Arte` (y sus combinaciones) cuando el catálogo del buscador propio está activo y existen otros ejemplares acreditados a ese nombre. Muestra el ícono de lupa cuando la línea tiene un único autor y usa subrayado limpio en listas con varios nombres. Al tocar un autor, el buscador filtra únicamente por créditos explícitos (excluyendo menciones u homenajes en la descripción) e indica el rol en cada resultado.
 
 ## Recomendaciones en las fichas
 
