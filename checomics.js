@@ -110,7 +110,7 @@ if (
             item + "-price",
             item + "-additional",
             item + "-media",
-            `(${CASH_DISCOUNT}% ${CASH_TEXT})`,
+            `<span style="display:inline-block">(${CASH_DISCOUNT}%\u00a0${CASH_TEXT})</span>`,
           );
         });
       }
