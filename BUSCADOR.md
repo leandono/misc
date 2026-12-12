@@ -50,3 +50,12 @@ Para probar estos cambios, abrí Ver más desde Últimos Ingresos, cargá otra t
 Con Node 24, ejecutá `npm ci`, `npm test` y `npm run build` con el valor elegido en `checomics.js`. Si ya tenés el XML, ejecutá `node build.js ruta/al/catalogo.xml`. El resultado queda en `dist/checomics.js`. Editá las fuentes `checomics.js` y `search.js`. Probá la lupa, los precios al cargar más productos, las cuotas y el menú de preventas.
 
 El buscador muestra los disponibles primero y conserva los agotados con la etiqueta «Sin stock». Calcula la transferencia sobre el precio vigente, con la oferta ya aplicada. Las categorías salen del menú. El stock y los precios corresponden al último catálogo publicado. La ficha confirma la disponibilidad actual.
+
+## Recomendaciones en las fichas
+
+Con el catálogo del buscador activo, hay dos opciones independientes en `checomics.js`.
+
+- `CHE_RELATED_PRODUCTS` muestra hasta cuatro cómics después de la descripción de una ficha con stock.
+- `CHE_SOLD_ALTERNATIVES` ofrece hasta dos opciones junto al aviso de agotado de Empretienda.
+
+[related-index.js](related-index.js) prioriza la serie y el volumen, después el personaje o equipo y finalmente los artistas de portada o interiores. [related.js](related.js) indica el artista cuando es el único vínculo. Se excluyen la ficha abierta, los enlaces repetidos y los agotados del último catálogo publicado. Si falta una coincidencia, se omite la sección. La disponibilidad y los precios de las recomendaciones se actualizan con el catálogo. Para pagar por transferencia se aplica `CASH_DISCOUNT` sobre el precio vigente, incluida cualquier oferta.

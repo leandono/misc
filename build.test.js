@@ -128,3 +128,78 @@ test("Las equivalencias y las sugerencias se pueden apagar por separado", () => 
   assert.equal(exact("hombre araña").hits.length, 1);
   assert.ok(!exact("batmn").suggestion);
 });
+
+const cheRelated = runInNewContext(
+  require("node:fs").readFileSync(require.resolve("./related-index.js"), "utf8") + "\ncheRelated",
+);
+function comic(title, slug, stock = true, category = "Marvel") {
+  return [title, "/" + slug, "https://example.org/" + slug + ".jpg", stock, 20000,
+    category + " Comic: " + title.split(" - ")[0], 0];
+}
+
+test("Prioriza la serie sobre el personaje y excluye la ficha actual, agotados y URL repetidas", () => {
+  const current = comic("Amazing Spider-Man #299 (1988) - Clásico con la primera aparición de Venom", "asm299");
+  const series = comic("Amazing Spider-Man #262 (1985) - Clásico numero y tapa fotográfica de Spidey", "asm262");
+  const rows = [
+    comic("Web of Spider-Man #8 (1985) - Clásica portada en su traje negro por Charles Vess", "web8"),
+    [...current], comic("Amazing Spider-Man #311 (1989)", "asm311", false), series, [...series],
+  ];
+  const before = structuredClone(rows);
+  assert.deepEqual(Array.from(cheRelated(rows, current), match => match.row[1]), ["/asm262", "/web8"]);
+  assert.deepEqual(rows, before);
+  assert.deepEqual(current, before[1]);
+});
+
+test("No rellena con otros títulos por compartir editorial, año, número o términos genéricos", () => {
+  const current = comic("Batman #423 (2026) - Edición facsimil con la icónica tapa de Todd McFarlane", "bat", true, "DC");
+  const rows = [
+    current, comic("V for Vendetta #1 (2026) - Facsimil del icónico primer número", "v", true, "DC"),
+    comic("Superman #423 (2026) - Edición facsimil con la icónica tapa", "sup", true, "DC"),
+  ];
+  assert.equal(cheRelated(rows, current).length, 0);
+});
+
+test("Recomienda hasta cuatro ejemplares por defecto y respeta un límite menor", () => {
+  const rows = [299, 262, 200, 39, 294, 248].map(n => comic("Amazing Spider-Man #" + n, "asm" + n));
+  assert.equal(cheRelated(rows, rows[0]).length, 4);
+  assert.equal(cheRelated(rows, rows[0], 2).length, 2);
+});
+
+test("Explica la relación por artista y descarta créditos genéricos", () => {
+  const current = comic("Watchmen #1", "wm");
+  current[5] += "Portada y arte: Dave Gibbons, entre otrosKey issue: Alan Moore";
+  const lantern = comic("Green Lantern #181", "gl");
+  lantern[5] += "Portada: Dave GibbonsArte: Don Newton, Dave GibbonsKey issue: Hal Jordan";
+  const other = comic("Thor #2", "thor");
+  other[5] += "Arte: Jack Kirby, entre otros";
+  const matches = cheRelated([other, lantern], current);
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].row, lantern);
+  assert.equal(matches[0].artist, "Dave Gibbons");
+});
+
+test("Las dos secciones se activan por separado y manda el stock de la ficha abierta", () => {
+  const url = "https://www.checomics.com.ar/dc/watchmen";
+  const source = require("node:fs").readFileSync(require.resolve("./related.js"), "utf8");
+  for (const sold of [false, true]) {
+    for (const enabled of [false, true]) {
+      const product = { querySelector: () => sold };
+      const document = {
+        querySelector: s => s === "section.product-vip" ? product : null,
+      };
+      const row = ["Watchmen #1", url, "", sold];
+      let requested = 0;
+      runInNewContext(source + "\ninstallCheRelated(rows)", {
+        rows: [row], document, location: { href: url + "/?source=test" },
+        CHE_RELATED_PRODUCTS: sold ? !enabled : enabled,
+        CHE_SOLD_ALTERNATIVES: sold ? enabled : !enabled,
+        cheRelated(rows, current, limit) {
+          assert.equal(current, row);
+          requested = limit;
+          return [];
+        },
+      });
+      assert.equal(requested, enabled ? (sold ? 2 : 4) : 0);
+    }
+  }
+});
