@@ -43,6 +43,7 @@ La configuración se edita al inicio de `checomics.js`. El generador incluye `na
 - `CHE_REMEMBER_POSITION` recupera la búsqueda y las tandas del catálogo al volver con Atrás. Se guarda la posición en la entrada de historial. Empretienda vuelve a cargar los productos si el navegador descartó la página. Una interacción durante la recuperación interrumpe el desplazamiento automático.
 - `CART_TRANSFER_NOTE_SHOW` muestra un aviso bajo el subtotal con el porcentaje de `CASH_DISCOUNT` cuando `CASH_DISCOUNT_SHOW` está activo. Empretienda sigue calculando todos los importes.
 - `CHE_CATEGORY_FADE` marca `.block-categories-carrousel__slider-container` con `data-che-fade="right"`, `"left"` o `"both"` cuando hay categorías ocultas hacia ese extremo. Si entran todas en pantalla, quita el atributo. El degradado visual (`mask-image`) vive en el CSS personalizado de Empretienda.
+- `CHE_DESKTOP_INFO_RIGHT` mueve el desplegable «Información» al bloque derecho del menú de escritorio, justo antes de «Cuenta», dejando a la izquierda «Inicio», «Comics» y «Preventas» con el logo centrado. En el menú lateral mobile, «Preventas» se ubica inmediatamente debajo de «Comics» y antes de las páginas informativas.
 
 Para probar estos cambios, abrí Ver más desde Últimos Ingresos, cargá otra tanda y volvé desde una ficha. Repetí con otra categoría ordenada por precio y con una búsqueda larga. Verificá que la X deje la lupa vacía y que el aviso del carrito desaparezca al vaciarlo.
 

@@ -310,3 +310,41 @@ test("La descripción no agrega bordes decorativos y coloca una única lupa al i
   assert.doesNotMatch(descSource, /border-left/);
   assert.match(descSource, /cc-lead/);
 });
+
+test("Información pasa antes de Cuenta en escritorio cuando el flag está activo", () => {
+  const navSource = require("node:fs").readFileSync(require.resolve("./navigation.js"), "utf8");
+  function item(label) {
+    return {
+      label,
+      dataset: {},
+      querySelector: sel => sel === ":scope > a" ? { textContent: " " + label + " " } : null,
+    };
+  }
+  function runMenu(enabled, infoLabel = "Información") {
+    const inicio = item("Inicio"), comics = item("Comics"), info = item(infoLabel), cuenta = item("Cuenta");
+    const left = { children: [inicio, comics, info] };
+    const right = {
+      children: [cuenta],
+      prepend(node) {
+        const idx = left.children.indexOf(node);
+        if (idx >= 0) left.children.splice(idx, 1);
+        right.children.unshift(node);
+      },
+    };
+    const document = {
+      querySelector: sel => ({
+        ".header-menu__desktop > .uk-flex-left": left,
+        ".header-menu__desktop > .uk-flex-right": right,
+      })[sel] ?? null,
+    };
+    runInNewContext(navSource + "\nmoveCheDesktopInfo()", { CHE_DESKTOP_INFO_RIGHT: enabled, document });
+    return {
+      left: left.children.map(x => x.label),
+      right: right.children.map(x => x.label),
+      marked: "cheInfoNav" in info.dataset,
+    };
+  }
+  assert.deepEqual(runMenu(false), { left: ["Inicio", "Comics", "Información"], right: ["Cuenta"], marked: false });
+  assert.deepEqual(runMenu(true), { left: ["Inicio", "Comics"], right: ["Información", "Cuenta"], marked: true });
+  assert.deepEqual(runMenu(true, "INFORMACION"), { left: ["Inicio", "Comics"], right: ["INFORMACION", "Cuenta"], marked: true });
+});

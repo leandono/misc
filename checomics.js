@@ -11,6 +11,7 @@ var CHE_CONTEXT_WHATSAPP = true;
 var CHE_RESTOCK_WHATSAPP = true;
 var CHE_REMEMBER_POSITION = true;
 var CHE_CONTINUE_LATEST = true;
+var CHE_DESKTOP_INFO_RIGHT = true;
 var CART_TRANSFER_NOTE_SHOW = true;
 var CASH_DISCOUNT = 20;
 var CASH_DISCOUNT_SHOW = true;
@@ -166,9 +167,17 @@ if (
       updatePreordersBadge(preordersDesktopSelector);
 
       if (!jQuery(preordersMobileSelector).length) {
-        jQuery(".mobile-menu-sidenav__list-item--divider").before(
-          `<li class="mobile-menu-sidenav__list-item"><a href="${PREORDERS_URL}" target="_self" class="mobile-menu-sidenav__item-link">Preventas</a></li>`,
-        );
+        var mobilePreordersHtml = `<li class="mobile-menu-sidenav__list-item"><a href="${PREORDERS_URL}" target="_self" class="mobile-menu-sidenav__item-link">Preventas</a></li>`;
+        var mobileComicsItem = jQuery(
+          '.mobile-menu-sidenav__list > .mobile-menu-sidenav__list-item > a[href$="/productos"]',
+        )
+          .first()
+          .parent("li");
+        if (mobileComicsItem.length) {
+          mobileComicsItem.after(mobilePreordersHtml);
+        } else {
+          jQuery(".mobile-menu-sidenav__list-item--divider").before(mobilePreordersHtml);
+        }
       }
       updatePreordersBadge(preordersMobileSelector);
 

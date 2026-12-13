@@ -34,11 +34,30 @@ ${link}`);
   sold.after(button);
 }
 
+function moveCheDesktopInfo() {
+  if (typeof CHE_DESKTOP_INFO_RIGHT !== "undefined" && !CHE_DESKTOP_INFO_RIGHT) return;
+  const left = document.querySelector(".header-menu__desktop > .uk-flex-left");
+  const right = document.querySelector(".header-menu__desktop > .uk-flex-right");
+  if (!left || !right) return;
+  const info = Array.from(left.children).find((item) => {
+    const label = item.querySelector(":scope > a")?.textContent || "";
+    return label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase() === "informacion";
+  });
+  if (info) {
+    info.dataset.cheInfoNav = "";
+    right.prepend(info);
+  }
+}
+
+if (typeof document !== "undefined") moveCheDesktopInfo();
+
 if (typeof jQuery !== "undefined") jQuery(function () {
+  moveCheDesktopInfo();
   const css = document.createElement("style");
   css.textContent = `
 #products_feed-btn{min-width:176px;height:auto;min-height:44px;padding-inline:20px}
 #product_order{padding-right:30px}
+.header-menu .uk-flex-right [data-che-info-nav] .nav.first{left:0;right:auto}
 @media(max-width:639px){
   .category-feed__head>div:has(.field--product_order){width:100%;max-width:240px}
   .category-feed__head:has(#filter-btn)>div:has(.field--product_order){width:calc(100% - 120px)}
