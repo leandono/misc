@@ -71,6 +71,8 @@ function bundle(rows, lastCount = 0) {
   source += "// Generado desde https://github.com/leandono/misc · Buscador controlado por CHE_SEARCH_ENABLED\n";
   source += read("checomics.js") + "\n";
   source += read("navigation.js") + "\n";
+  source += "const CHE_INFO_PAGE_CSS = " + JSON.stringify(read("pages.css")) + ";\n";
+  source += read("pages.js") + "\n";
   const product = read("credits.js") + "\n" + read("description.js");
   if (rows) {
     if (!rows.length) throw Error("Catálogo vacío");
