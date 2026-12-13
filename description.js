@@ -27,12 +27,22 @@ function installCheDescription(openArtist) {
     }
   }
 
+  function leadIcon(row) {
+    const buttons = row.querySelectorAll(".cc-artist");
+    if (!buttons.length) return null;
+    const icon = element("i", "fas fa-search cc-lead");
+    icon.setAttribute("aria-hidden", "true");
+    if (buttons.length === 1) {
+      icon.style.cursor = "pointer";
+      icon.addEventListener("click", () => buttons[0].click());
+    }
+    return icon;
+  }
+
   function linkArtists(row, prefix) {
     const text = row.textContent;
-    const names = cheCreditNames(text.slice(prefix));
-    const single = names.length === 1 && text.slice(prefix).trim() === names[0];
     let cursor = prefix;
-    for (const name of names) {
+    for (const name of cheCreditNames(text.slice(prefix))) {
       const start = text.indexOf(name, cursor);
       if (start < 0 || !name) continue;
       cursor = start + name.length;
@@ -44,11 +54,6 @@ function installCheDescription(openArtist) {
       button.type = "button";
       button.setAttribute("aria-label", "Buscar otros cómics de " + name);
       button.append(range.extractContents());
-      if (single) {
-        const icon = element("i", "fas fa-search");
-        icon.setAttribute("aria-hidden", "true");
-        button.append(icon);
-      }
       button.addEventListener("click", () => openArtist(name));
       range.insertNode(button);
     }
@@ -71,7 +76,17 @@ function installCheDescription(openArtist) {
 
     if (links) {
       for (const [row, match] of rows) {
-        if (/^(gui|portada|arte)/i.test(match[1])) linkArtists(row, match[0].length);
+        if (/^(gui|portada|arte)/i.test(match[1])) {
+          linkArtists(row, match[0].length);
+          if (!CHE_PRODUCT_DESCRIPTION) {
+            const icon = leadIcon(row);
+            if (icon) {
+              const range = textRange(row, 0, match[0].length);
+              range.collapse(false);
+              range.insertNode(icon);
+            }
+          }
+        }
       }
     }
     if (!CHE_PRODUCT_DESCRIPTION) continue;
@@ -86,6 +101,8 @@ function installCheDescription(openArtist) {
       if (match) {
         const label = match[1];
         textRange(node, 0, match[0].length).deleteContents();
+        const icon = leadIcon(node);
+        if (icon) node.prepend(icon);
         if (/^key issue$/i.test(label)) {
           const key = element("div", "cc-key");
           key.append(element("h3", "", label), node);
@@ -127,7 +144,7 @@ function installCheDescription(openArtist) {
 .cc-meta{font-size:15px;color:#56655c;font-weight:400}
 .product-vip__description .cc-artist{margin:0;padding:0;border:0;background:none;font:inherit;font-weight:500;cursor:pointer;text-align:left;max-width:100%;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#72a68e;color:#10553c}
 .product-vip__description .cc-artist:hover{color:#0d3f27;text-decoration-thickness:2px}
-.cc-artist i{font-size:12px;margin-left:7px;color:#277450}
+.cc-lead{font-size:12px;margin-right:6px;color:#277450}
 .cc-info h3.cc-bound{margin-top:23px}
 .cc-foot{font-size:15px;color:#40584b;margin-top:15px;display:flex;align-items:baseline;gap:10px}
 .cc-foot i{color:#1c694c}

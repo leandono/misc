@@ -305,7 +305,8 @@ test("Guión, portada y arte admite nombres compuestos, tildes y varios autores"
     assert.equal(byArtist(name, "/").hits[0].role, "Guión, portada y arte");
 });
 
-test("La descripción no agrega bordes decorativos y muestra lupa solo con un autor por línea", () => {
+test("La descripción no agrega bordes decorativos y coloca una única lupa al inicio por línea de crédito", () => {
   const descSource = require("node:fs").readFileSync(require.resolve("./description.js"), "utf8");
   assert.doesNotMatch(descSource, /border-left/);
+  assert.match(descSource, /cc-lead/);
 });

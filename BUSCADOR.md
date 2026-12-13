@@ -62,7 +62,7 @@ Al pulsarlo, se abre WhatsApp con un borrador que incluye el título y el enlace
 ## Descripción de producto y créditos clickeables
 
 - `CHE_PRODUCT_DESCRIPTION` reordena y presenta las fichas que siguen la estructura habitual (`Cómic:`, `Año:`, créditos, `Key issue:`, estado y nota de embalaje), ubicando `Key issue` primero con jerarquía tipográfica sobre fondo limpio, una grilla alineada para la ficha técnica, `Estado del ejemplar` separado y la nota de embalaje al pie. Funciona con ambos buscadores y deja intactas las publicaciones con otro formato.
-- `CHE_ARTIST_LINKS` convierte en botones de búsqueda los autores acreditados en `Guión`, `Portada` y `Arte` (y sus combinaciones) cuando el catálogo del buscador propio está activo y existen otros ejemplares acreditados a ese nombre. Muestra el ícono de lupa cuando la línea tiene un único autor y usa subrayado limpio en listas con varios nombres. Al tocar un autor, el buscador filtra únicamente por créditos explícitos (excluyendo menciones u homenajes en la descripción) e indica el rol en cada resultado.
+- `CHE_ARTIST_LINKS` convierte en botones de búsqueda los autores acreditados en `Guión`, `Portada` y `Arte` (y sus combinaciones) cuando el catálogo del buscador propio está activo y existen otros ejemplares acreditados a ese nombre. Muestra una única lupa al inicio de cada línea de crédito que tenga al menos un autor enlazado y subraya cada nombre clickeable. Al tocar un autor, el buscador filtra únicamente por créditos explícitos (excluyendo menciones u homenajes en la descripción) e indica el rol en cada resultado.
 
 ## Recomendaciones en las fichas
 
