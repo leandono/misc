@@ -29,11 +29,17 @@ Para volver a Empretienda, usá `false`. Si GitHub o Pages están caídos, podé
 - `CHE_SEARCH_SUGGESTIONS` permite sugerir una búsqueda cuando faltan resultados y categorías. Para palabras de al menos cuatro letras, se admite una inserción, omisión, sustitución o inversión de dos letras contiguas. La propuesta tiene que dar resultados en el catálogo o en las categorías y respeta los números.
 - Un toque o Enter acepta la sugerencia. Para abrir un resultado único con el teclado, presioná Enter de nuevo. Todo se resuelve en la pestaña.
 
+## Revisión desde Google Apps Script
+
+El proyecto independiente usa [catalogo.gs](catalogo.gs). Cada hora, `revisarCatalogo` compara los campos que usa el buscador con la firma SHA-256 de [catalog.json](https://che-comics-misc.pages.dev/catalog.json). El orden de los productos y las imágenes secundarias no cuentan. Si cambia algún producto, solicita una ejecución de `publish.yml` en main. La firma se publica junto con el JS y se vuelve a consultar en cada revisión. Una solicitud aceptada no confirma una publicación. Si una publicación falla, la próxima revisión puede reintentarlo.
+
+Para instalar o renovar el acceso, usá un proyecto privado de Apps Script, guardá un token fine-grained limitado a este repositorio con Actions de lectura y escritura en la propiedad de script `GITHUB_TOKEN` y ejecutá `instalar`. Verificá que figure un único activador horario para `revisarCatalogo`. Para revisar de inmediato, ejecutá esa función. Si editás catalogo.gs en el repositorio, actualizá también la copia en el editor de Google. Nunca pegues el token en el código.
+
 ## Publicación
 
-El flujo corre al minuto 17 de cada hora, con cada push a main y manualmente. Usa las variables de GitHub Actions `CHE_SEARCH_PAGES_PROJECT` (che-comics-misc) y `CLOUDFLARE_ACCOUNT_ID`. La publicación requiere el secreto `CLOUDFLARE_API_TOKEN` con permiso de edición de Cloudflare Pages para la cuenta. El proyecto está dedicado al JS. La demo y preventas tienen proyectos independientes.
+GitHub tiene un cron de respaldo al minuto 17 de cada hora que omite generar el JS si la firma coincide. También corre con cada push a main y manualmente. Usa las variables de GitHub Actions `CHE_SEARCH_PAGES_PROJECT` (che-comics-misc) y `CLOUDFLARE_ACCOUNT_ID`. La publicación requiere el secreto `CLOUDFLARE_API_TOKEN` con permiso de edición de Cloudflare Pages para la cuenta. El proyecto está dedicado al JS. La demo y preventas tienen proyectos independientes.
 
-Solo se publica si cambia el JS. Con el buscador activo, el flujo se detiene si falla la lectura, si el XML está vacío o si el recuento baja más del 20 % frente al último catálogo publicado. El recuento se conserva al desactivar el buscador. Un error de generación deja activa la versión anterior.
+Solo se publica si cambia el JS o su firma. Con el buscador activo, el flujo se detiene si falla la lectura, si el XML está vacío o si el recuento baja más del 20 % frente al último catálogo publicado. El recuento se conserva al desactivar el buscador. Un error de generación deja activa la versión anterior.
 
 ## Navegación y carrito
 

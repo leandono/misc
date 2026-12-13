@@ -348,3 +348,73 @@ test("Información pasa antes de Cuenta en escritorio cuando el flag está activ
   assert.deepEqual(runMenu(true), { left: ["Inicio", "Comics"], right: ["Información", "Cuenta"], marked: true });
   assert.deepEqual(runMenu(true, "INFORMACION"), { left: ["Inicio", "Comics"], right: ["INFORMACION", "Cuenta"], marked: true });
 });
+
+test("La firma detecta cambios por producto y omite reordenamientos e imágenes secundarias", () => {
+  const { manifest } = require("./build");
+  const a = xml.match(/<item>[\s\S]*<\/item>/)[0];
+  const b = a.replace("<id>1", "<id>2").replace("/test<", "/otro<").replace("in stock","out of stock");
+  const both = xml.replace(a, a + b);
+  const sign = text => manifest(parseCatalog(text)).sha256;
+  const original = sign(both);
+  assert.equal(original, sign(xml.replace(a,b+a)));
+  assert.equal(original, sign(both.replace("</item>", "<additional_image_link>x</additional_image_link></item>")));
+  assert.notEqual(original, sign(xml.replace(a,a.replace("in stock","out of stock")+b.replace("out of stock","in stock"))));
+  for (const [from,to] of [["160.80","171.00"],["200.00","250.00"],["Eastman","Kevin"],["Test","Otro"],["1.jpg","3.jpg"],["/test<","/nuevo<"],["<item>","<item><product_type>DC</product_type>"]]) {
+    assert.notEqual(original, sign(both.replace(from,to)), from);
+  }
+  assert.notEqual(original, sign(xml));
+  assert.deepEqual(manifest(undefined,2), {enabled:false, count:2, sha256:null});
+});
+
+test("Apps Script solo solicita cambios pendientes, reintenta fallos y evita duplicados", () => {
+  const src = require("node:fs").readFileSync(require.resolve("./catalogo.gs"), "utf8");
+  const { manifest } = require("./build");
+  const live = manifest(parseCatalog(xml));
+  let feed = xml, attempts = 0, status = 403, triggers = 0;
+  const props = new Map([["GITHUB_TOKEN","test"]]);
+  const context = {
+    console: { log() {} },
+    LockService: { getScriptLock: () => ({ tryLock:()=>true, releaseLock() {} }) },
+    Utilities: {DigestAlgorithm:{}, Charset:{}, computeDigest:(_,text)=>[...require("node:crypto").createHash("sha256").update(text).digest()].map(n=>n>127?n-256:n)},
+    PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v)})},
+    ScriptApp:{
+      getProjectTriggers:()=>triggers ? [{getHandlerFunction:()=>"revisarCatalogo"}] : [],
+      newTrigger:name=>({timeBased:()=>({everyHours:n=>({create(){assert.equal(name,"revisarCatalogo");assert.equal(n,1);triggers++}})})}),
+    },
+    UrlFetchApp:{fetch(url,opts){
+      if (url.endsWith("/catalog.json")) return {getContentText:()=>JSON.stringify(live)};
+      if (url.endsWith(".xml")) return {getContentText:()=>feed};
+      if (url.endsWith("publish.yml")) return {getResponseCode:()=>200,getContentText:()=>'{"state":"active"}'};
+      assert.equal(url,"https://api.github.com/repos/leandono/misc/actions/workflows/publish.yml/dispatches");
+      assert.equal(opts.method,"post");
+      assert.deepEqual(JSON.parse(opts.payload),{ref:"main"});
+      attempts++;
+      return {getResponseCode:()=>status,getContentText:()=>'{"workflow_run_id":1}'};
+    }},
+  };
+  runInNewContext(src,context);
+  context.leerXml_ = parseCatalog;
+  context.instalar();
+  context.instalar();
+  assert.equal(triggers,1);
+  assert.equal(attempts,0);
+  feed = xml.replace("160.80","128.00");
+  assert.throws(()=>context.revisarCatalogo(),/403/);
+  assert.equal(props.has("ULTIMO_PEDIDO"),false);
+  status=200;
+  context.revisarCatalogo();
+  context.revisarCatalogo();
+  assert.equal(attempts,2);
+  props.set("ULTIMO_PEDIDO",String(Date.now()-3600000));
+  context.revisarCatalogo();
+  assert.equal(attempts,3);
+  Object.assign(live,manifest(parseCatalog(feed)));
+  props.delete("ULTIMO_PEDIDO");
+  context.revisarCatalogo();
+  assert.equal(attempts,3);
+  live.count=10;
+  assert.throws(()=>context.revisarCatalogo(),/caída/);
+  live.enabled=false;
+  context.revisarCatalogo();
+  assert.equal(attempts,3);
+});
