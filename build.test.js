@@ -418,3 +418,59 @@ test("Apps Script solo solicita cambios pendientes, reintenta fallos y evita dup
   context.revisarCatalogo();
   assert.equal(attempts,3);
 });
+
+test("Preguntas frecuentes abre la pestaña indicada en el hash como #preventas", () => {
+  const pagesSource = require("node:fs").readFileSync(require.resolve("./pages.js"), "utf8");
+  function fakeEl(tag, className = "", textContent = "") {
+    const attrs = new Map();
+    const children = [];
+    const el = {
+      tagName: tag.toUpperCase(),
+      className,
+      textContent,
+      children,
+      style: {},
+      classList: { contains: () => false, add() {} },
+      get childElementCount() { return children.length; },
+      setAttribute(k, v) { attrs.set(k, v); },
+      getAttribute(k) { return attrs.get(k); },
+      addEventListener() {},
+      querySelector(sel) {
+        if (sel === ".page__content" || sel === ".ql-editor") return source;
+        if (sel === "img") return null;
+        if (sel === "details:not([open])") return {};
+        return null;
+      },
+      querySelectorAll: () => [],
+      append(...nodes) { children.push(...nodes); },
+      replaceChildren(...nodes) { children.length = 0; children.push(...nodes); },
+      cloneNode() { return fakeEl(tag, className, textContent); },
+    };
+    return el;
+  }
+  const source = fakeEl("div");
+  source.append(
+    fakeEl("h2", "", "Pagos y descuentos"),
+    fakeEl("h3", "", "¿Cómo pago?"),
+    fakeEl("p", "", "Por transferencia o tarjeta."),
+    fakeEl("h2", "", "Preventas"),
+    fakeEl("h3", "", "¿Cómo reservo?"),
+    fakeEl("p", "", "Con el 60%."),
+  );
+  const page = fakeEl("div", "page");
+  const document = {
+    readyState: "complete",
+    head: fakeEl("head"),
+    createElement: tag => fakeEl(tag),
+    querySelector: sel => sel === ".page:has(> .page__content)" ? page : null,
+  };
+  runInNewContext(pagesSource, {
+    CHE_INFO_PAGE_CSS: "",
+    document,
+    location: { pathname: "/preguntas-frecuentes", hash: "#preventas" },
+    window: { addEventListener() {} },
+  });
+  const tabs = source.children[0].children[0].children;
+  assert.equal(tabs[0].getAttribute("aria-selected"), "false");
+  assert.equal(tabs[1].getAttribute("aria-selected"), "true");
+});

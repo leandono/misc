@@ -101,8 +101,24 @@
       select(panels[next]);
       panels[next].button.focus();
     });
+    const slug = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    function selectFromHash() {
+      let raw = location.hash.slice(1);
+      try { raw = decodeURIComponent(raw); } catch { /* Conservar hash literal si está mal codificado. */ }
+      const key = slug(raw);
+      if (!key) return false;
+      const match = panels.find(({ button }) => {
+        const tab = slug(button.textContent);
+        return tab === key || tab.split("-").includes(key);
+      });
+      if (match) select(match);
+      return Boolean(match);
+    }
+
     for (const group of panels) updateToggle(group);
-    select(panels[0]);
+    if (!selectFromHash()) select(panels[0]);
+    if (typeof window !== "undefined") window.addEventListener("hashchange", selectFromHash);
     return faq;
   }
 
