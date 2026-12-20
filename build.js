@@ -96,6 +96,7 @@ function bundle(rows, lastCount = 0, preorderSlugs = []) {
   source += read("pages.js") + "\n";
   const product = read("credits.js") + "\n" + read("description.js");
   const preorderLinks = read("preorder-links.js");
+  const productJsonLd = read("product-jsonld.js");
   const preorderData = JSON.stringify(preorderSlugs);
   if (rows) {
     if (!rows.length) throw Error("Catálogo vacío");
@@ -107,17 +108,21 @@ ${read("search.js")}
 ${read("related-index.js")}
 ${read("related.js")}
 ${preorderLinks}
+${productJsonLd}
 installCheSearch(rows, installCheDescription);
 installCheRelated(rows);
 installCheSoldPreorder(${preorderData});
+installCheProductJsonLd();
 })(${data});\n`;
   } else {
     source += `;(() => {
 ${product}
 ${preorderLinks}
+${productJsonLd}
 if (typeof jQuery !== "undefined") jQuery(() => {
   installCheDescription(null);
   installCheSoldPreorder(${preorderData});
+  installCheProductJsonLd();
 });
 })();\n`;
   }

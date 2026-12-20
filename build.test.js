@@ -664,3 +664,89 @@ test("Créditos y relacionados funcionan igual con Key issue antes, sin etiqueta
     );
   }
 });
+
+test("Inyecta JSON-LD Product/Offer en fichas de stock sin duplicar ni inventar reseñas", () => {
+  const source = require("node:fs").readFileSync(require.resolve("./product-jsonld.js"), "utf8");
+  function render({
+    enabled = true,
+    onProduct = true,
+    existingJsonLd = [],
+    title = "Ms. Marvel #18 (1978)",
+    priceText = "<del>$97.800,00</del> $78.240,00",
+    metaPrice = "78240",
+    sold = false,
+    href = "https://www.checomics.com.ar/marvel/ms-marvel-18",
+    ogImage = "https://d22fxaf9t8d39k.cloudfront.net/cover.jpg",
+    keyText = "Primera aparición completa de Mystique.",
+  } = {}) {
+    let appended;
+    const product = {
+      querySelector: (sel) => ({
+        ".product-vip__title": { textContent: title },
+        ".product-vip__price-value": priceText ? { textContent: priceText } : null,
+        ".product-vip__price": null,
+        ".product-vip__out-of-stock": sold ? {} : null,
+        ".cc-key p": keyText ? { textContent: keyText } : null,
+        ".product-vip__description": null,
+      })[sel] ?? null,
+    };
+    const document = {
+      readyState: "complete",
+      head: { append(node) { appended = node; } },
+      getElementById: () => null,
+      createElement: (tag) => ({ tag }),
+      querySelectorAll: (sel) =>
+        sel === 'script[type="application/ld+json"]'
+          ? existingJsonLd.map((text) => ({ textContent: text }))
+          : [],
+      querySelector: (sel) => ({
+        "section.product-vip": onProduct ? product : null,
+        'link[rel="canonical"]': { getAttribute: () => href },
+        'meta[property="product:price:amount"]': metaPrice ? { getAttribute: () => metaPrice } : null,
+        'meta[property="product:price:currency"]': { getAttribute: () => "ARS" },
+        'meta[property="og:image"]': ogImage ? { getAttribute: () => ogImage } : null,
+        'meta[name="description"]': { getAttribute: () => "Fallback meta" },
+      })[sel] ?? null,
+    };
+    runInNewContext(source + "\ninstallCheProductJsonLd()", {
+      CHE_PRODUCT_JSONLD: enabled,
+      document,
+      location: { href },
+      URL,
+    });
+    return appended ? JSON.parse(appended.textContent) : null;
+  }
+
+  const sale = render();
+  assert.equal(sale["@type"], "Product");
+  assert.equal(sale.name, "Ms. Marvel #18 (1978)");
+  assert.deepEqual(sale.brand, { "@type": "Brand", name: "Marvel Comics" });
+  assert.equal(sale.description, "Primera aparición completa de Mystique.");
+  assert.equal(sale.review, undefined);
+  assert.equal(sale.aggregateRating, undefined);
+  assert.deepEqual(sale.offers, {
+    "@type": "Offer",
+    url: "https://www.checomics.com.ar/marvel/ms-marvel-18",
+    priceCurrency: "ARS",
+    price: 78240,
+    availability: "https://schema.org/InStock",
+  });
+
+  const soldOut = render({
+    sold: true,
+    href: "https://www.checomics.com.ar/dc/batman-423",
+    priceText: "$31.590,00",
+    metaPrice: "31590",
+  });
+  assert.equal(soldOut.offers.availability, "https://schema.org/OutOfStock");
+  assert.equal(soldOut.offers.price, 31590);
+  assert.deepEqual(soldOut.brand, { "@type": "Brand", name: "DC Comics" });
+
+  assert.equal(render({ enabled: false }), null);
+  assert.equal(render({ onProduct: false }), null);
+  assert.equal(render({ priceText: "", metaPrice: "" }), null);
+  assert.equal(
+    render({ existingJsonLd: ['{"@context":"https://schema.org","@graph":[{"@type":"Product","name":"X"}]}'] }),
+    null,
+  );
+});
