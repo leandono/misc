@@ -49,12 +49,13 @@ function cheRelated(rows, current, limit = 4) {
     const volume = details.match(/C[oó]mic:[^(]*\((\d{4})/)?.[1];
     // El feed concatena las etiquetas de créditos sin saltos de línea, en cualquier orden.
     const artists = new Map(), coverArtists = new Set();
-    for (const [, role, credit] of details.matchAll(/(portada(?: y arte)?|arte):\s*(.*?)(?=C[oó]mic\s*:|Año\s*:|Gui[oó]n(?:,\s*portada y arte| y arte)?\s*:|Portada(?: y arte)?\s*:|Arte\s*:|Key issue\s*:|Estado\b|Ver fotos\b|Todos los c[oó]mics\b|$)/gi)) {
-      for (const part of credit.split(/,|\s+(?:and|y|&)\s+/i)) {
+    for (const [role, credit] of cheCreditFields(details)) {
+      if (!/portada|arte/i.test(role)) continue;
+      for (const part of cheCreditNames(credit)) {
         const name = normalize(part);
         if (!name || /^(?:varios|various|entre otros|en otros|movie|jr)\b/.test(name)) continue;
         artists.set(name, part.trim());
-        if (/^portada/i.test(role)) coverArtists.add(name);
+        if (/portada/i.test(role)) coverArtists.add(name);
       }
     }
     return { series, volume, issue, characters, covers, titleSubjects, variant, artists, coverArtists };

@@ -172,6 +172,7 @@ test("Las equivalencias y las sugerencias se pueden apagar por separado", () => 
 });
 
 const cheRelated = runInNewContext(
+  require("node:fs").readFileSync(require.resolve("./credits.js"), "utf8") + "\n" +
   require("node:fs").readFileSync(require.resolve("./related-index.js"), "utf8") + "\ncheRelated",
 );
 function comic(title, slug, stock = true, category = "Marvel") {
@@ -645,9 +646,7 @@ test("Créditos y relacionados funcionan igual con Key issue antes, sin etiqueta
     assert.equal(idx.has("sabine rich estado"), false);
   }
 
-  const rel = runInNewContext(
-    require("node:fs").readFileSync(require.resolve("./related-index.js"), "utf8") + "\ncheRelated",
-  );
+  const rel = cheRelated;
   const oldMatches = rel([target, oldRow, sameArtist], target, 4);
   for (const variantRow of [newRow, plainRow]) {
     const matches = rel([target, variantRow, sameArtist], target, 4);
@@ -749,4 +748,28 @@ test("Inyecta JSON-LD Product/Offer en fichas de stock sin duplicar ni inventar 
     render({ existingJsonLd: ['{"@context":"https://schema.org","@graph":[{"@type":"Product","name":"X"}]}'] }),
     null,
   );
+});
+
+test("Separa el estado del último crédito en búsquedas y recomendaciones", () => {
+  const cases = [
+    ["Todd McFarlane", "Sin grandes defectos (páginas rotas, faltantes)"],
+    ["Mikel Janin", "Cápsula en estado muy bueno"],
+    ["Ruben Moreira", "Sin tapa ni contratapa originales"],
+    ["Jack Kirby", "Sin grandes defectos"],
+    ["Andrea Mutti", "Sin grandes defectos"],
+    ["Neal Adams", "Marcas, dobleces y desgastes del tiempo"],
+    ["John Byrne", "Marcas y desgastes generales"],
+  ];
+  for (const [name, condition] of cases) {
+    for (const space of ["", " "]) {
+      const current = comic("Test #1", "current");
+      const other = comic("Other #2", "other");
+      const role = name === "Jack Kirby" ? "Guión, portada y arte" : "Portada y arte";
+      current[5] += " Portada: " + name;
+      other[5] += " " + role + ": " + name + space + condition;
+      const { byArtist } = lookupFactory([current, other], []);
+      assert.equal(byArtist(name, "/current").hits[0]?.role, role, name);
+      assert.equal(cheRelated([current, other], current)[0]?.artist, name);
+    }
+  }
 });

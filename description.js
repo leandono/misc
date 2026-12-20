@@ -127,7 +127,7 @@ function installCheDescription(openArtist) {
         hasKey = true;
         continue;
       }
-      if (node.nodeName === "P" && /^(Estado|Ver fotos)\b/i.test(text) && !state) {
+      if (node.nodeName === "P" && !state && (text.search(cheConditionStart) === 0 || /^Ver fotos\b/i.test(text))) {
         root.append(element("h3", "cc-bound", "Estado del ejemplar"));
         state = true;
       }
