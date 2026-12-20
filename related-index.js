@@ -37,14 +37,19 @@ function cheRelated(rows, current, limit = 4) {
     const characters = canonical(subject).match(character) || [];
     if (/\b(?:doomquest|(?:dr\.?|doctor|bad guys:)\s+doom)\b/i.test(title)) characters.push("doctor doom");
     const caption = title.split(/ [–-] /).slice(1).join(" ");
-    const key = details.split(/Key issue:/i)[1]?.split(/Estado/i)[0] || "";
+    const fieldEnd = /(?:C[oó]mic\s*:|Año\s*:|Gui[oó]n(?:,\s*portada y arte| y arte)?\s*:|Portada(?: y arte)?\s*:|Arte\s*:|Key issue\s*:|Estado\b|Ver fotos\b|Todos los c[oó]mics\b)/i;
+    const key = /Key issue\s*:/i.test(details)
+      ? details.split(/Key issue\s*:/i)[1]?.split(fieldEnd)[0] || ""
+      : /C[oó]mic\s*:/i.test(details)
+        ? details.split(/C[oó]mic\s*:/i)[0]
+        : "";
     const titleSubjects = coverSubjects(caption);
     const covers = titleSubjects.length ? titleSubjects : coverSubjects(key);
     const variant = /\bvariante\b/i.test(caption + " " + key);
-    const volume = details.match(/Comic:[^(]*\((\d{4})/)?.[1];
-    // El feed concatena las etiquetas de créditos sin saltos de línea.
+    const volume = details.match(/C[oó]mic:[^(]*\((\d{4})/)?.[1];
+    // El feed concatena las etiquetas de créditos sin saltos de línea, en cualquier orden.
     const artists = new Map(), coverArtists = new Set();
-    for (const [, role, credit] of details.matchAll(/(portada(?: y arte)?|arte):\s*(.*?)(?=Arte:|Portada:|Key issue:|Estado|$)/gi)) {
+    for (const [, role, credit] of details.matchAll(/(portada(?: y arte)?|arte):\s*(.*?)(?=C[oó]mic\s*:|Año\s*:|Gui[oó]n(?:,\s*portada y arte| y arte)?\s*:|Portada(?: y arte)?\s*:|Arte\s*:|Key issue\s*:|Estado\b|Ver fotos\b|Todos los c[oó]mics\b|$)/gi)) {
       for (const part of credit.split(/,|\s+(?:and|y|&)\s+/i)) {
         const name = normalize(part);
         if (!name || /^(?:varios|various|entre otros|en otros|movie|jr)\b/.test(name)) continue;

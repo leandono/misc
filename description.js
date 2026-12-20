@@ -96,9 +96,12 @@ function installCheDescription(openArtist) {
     const heading = element("h3", "", "Ficha técnica");
     root.append(heading, grid);
     let state = false;
+    let seenField = false;
+    let hasKey = Array.from(rows.values()).some(match => /^key issue$/i.test(match[1]));
     for (const node of Array.from(box.childNodes)) {
       const match = rows.get(node);
       if (match) {
+        seenField = true;
         const label = match[1];
         textRange(node, 0, match[0].length).deleteContents();
         const icon = leadIcon(node);
@@ -116,6 +119,14 @@ function installCheDescription(openArtist) {
       // Mantener las notas, imágenes, enlaces y demás contenido en su orden original.
       const text = node.textContent.trim();
       if (node.nodeName === "P" && !text && !node.querySelector(":not(br)")) continue;
+      // Si no hay etiqueta "Key issue:", el párrafo inicial va directo arriba de la ficha técnica.
+      if (!seenField && !hasKey && node.nodeName === "P" && text && !/^(Estado|Ver fotos|Todos los c[oó]mics)\b/i.test(text)) {
+        const key = element("div", "cc-key");
+        key.append(node);
+        root.insertBefore(key, heading);
+        hasKey = true;
+        continue;
+      }
       if (node.nodeName === "P" && /^(Estado|Ver fotos)\b/i.test(text) && !state) {
         root.append(element("h3", "cc-bound", "Estado del ejemplar"));
         state = true;

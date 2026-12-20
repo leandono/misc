@@ -8,12 +8,15 @@ function cheCreditNames(text) {
 function cheCreditIndex(rows, normalize) {
   const credits = new Map();
   const labels = /(?:Gui[oó]n(?:,\s*portada y arte| y arte)?|Portada(?: y arte)?|Arte)\s*:/gi;
+  const fieldEnd = /(?:C[oó]mic\s*:|Año\s*:|Key issue\s*:|Estado\b|Ver fotos\b|Todos los c[oó]mics\b)/i;
   rows.forEach((row, id) => {
-    const details = row[5].split(/Key issue\s*:|Estado\b/i)[0];
+    const details = row[5];
     const fields = [...details.matchAll(labels)];
     for (const [i, field] of fields.entries()) {
       const role = field[0].slice(0, -1).trim();
-      const value = details.slice(field.index + field[0].length, fields[i + 1]?.index);
+      const value = details
+        .slice(field.index + field[0].length, fields[i + 1]?.index)
+        .split(fieldEnd)[0];
       for (const name of cheCreditNames(value)) {
         const key = normalize(name);
         if (!key) continue;

@@ -602,3 +602,65 @@ test("Enlaza agotados solo a colecciones de preventa activas y prioriza las espe
     undefined,
   );
 });
+
+test("Créditos y relacionados funcionan igual con Key issue antes, sin etiqueta o después de la ficha", () => {
+  const baseUrl = "https://www.checomics.com.ar/marvel/";
+  const oldDetails =
+    "Comic: Amazing Spider-Man (2022) #35Año: 2023Guión: Zeb WellsPortada: Sabine RichArte: Patrick GleasonKey issue: Variante exclusiva de Black Cat por Sabine Rich.Estado: Muy bueno.";
+  const newDetails =
+    "Key issue: Variante exclusiva de Black Cat por Sabine Rich.Comic: Amazing Spider-Man (2022) #35Año: 2023Guión: Zeb WellsPortada: Sabine RichArte: Patrick GleasonEstado: Muy bueno.";
+  const plainIntroDetails =
+    "Marvel Variante exclusiva de Black Cat por Sabine Rich.Comic: Amazing Spider-Man (2022) #35Año: 2023Guión: Zeb WellsPortada: Sabine RichArte: Patrick GleasonEstado: Muy bueno.";
+  const target = [
+    "Black Cat #13 (2025)",
+    baseUrl + "black-cat-13",
+    "https://example.org/bc13.jpg",
+    true,
+    10000,
+    "Comic: Black Cat (2025) #13Año: 2025Guión: Jed MacKayPortada: Adam HughesArte: Carlos Villa",
+    0,
+  ];
+  const sameArtist = [
+    "Daredevil #1 (2024)",
+    baseUrl + "daredevil-1",
+    "https://example.org/dd1.jpg",
+    true,
+    10000,
+    "Inicio de etapa.Comic: Daredevil (2024) #1Año: 2024Guión: Saladin AhmedPortada: Sabine RichArte: Aaron KuderEstado: Muy bueno.",
+    0,
+  ];
+  const oldRow = ["Amazing Spider-Man #35 (2023)", baseUrl + "asm-35", "https://example.org/asm35.jpg", true, 12000, oldDetails, 0];
+  const newRow = ["Amazing Spider-Man #35 (2023)", baseUrl + "asm-35", "https://example.org/asm35.jpg", true, 12000, newDetails, 0];
+  const plainRow = ["Amazing Spider-Man #35 (2023)", baseUrl + "asm-35", "https://example.org/asm35.jpg", true, 12000, plainIntroDetails, 0];
+
+  const creditsFactory = runInNewContext(
+    require("node:fs").readFileSync(require.resolve("./credits.js"), "utf8") + "\ncheCreditIndex",
+  );
+  const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  for (const variantRow of [oldRow, newRow, plainRow]) {
+    const idx = creditsFactory([variantRow, sameArtist], norm);
+    assert.deepEqual([...idx.get("sabine rich").keys()], [0, 1]);
+    assert.deepEqual([...idx.get("patrick gleason").keys()], [0]);
+    assert.deepEqual([...idx.get("zeb wells").keys()], [0]);
+    assert.equal(idx.has("sabine rich estado"), false);
+  }
+
+  const rel = runInNewContext(
+    require("node:fs").readFileSync(require.resolve("./related-index.js"), "utf8") + "\ncheRelated",
+  );
+  const oldMatches = rel([target, oldRow, sameArtist], target, 4);
+  for (const variantRow of [newRow, plainRow]) {
+    const matches = rel([target, variantRow, sameArtist], target, 4);
+    assert.deepEqual(
+      matches.map(m => [m.row[1], m.score, m.cover]),
+      oldMatches.map(m => [m.row[1], m.score, m.cover]),
+    );
+    assert.equal(matches[0].cover, "Black Cat");
+    const artistOld = rel([oldRow, sameArtist], oldRow, 4);
+    const artistCur = rel([variantRow, sameArtist], variantRow, 4);
+    assert.deepEqual(
+      artistCur.map(m => [m.row[1], m.score, m.artist]),
+      artistOld.map(m => [m.row[1], m.score, m.artist]),
+    );
+  }
+});
