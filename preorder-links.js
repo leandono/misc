@@ -93,7 +93,7 @@ function installCheSoldPreorder(activeSlugs) {
     kicker.className = "che-preorder-kicker";
     kicker.textContent = "En preventa ahora";
     const link = document.createElement("a");
-    link.href = base + "promociones/" + match.slug + "/";
+    link.href = base + "series/" + match.slug + "/";
     link.setAttribute("data-che-preorder-collection", match.slug);
     link.textContent = "Ver los próximos números de " + match.title + "\u00a0";
     const arrow = document.createElement("span");

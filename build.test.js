@@ -573,7 +573,7 @@ test("Enlaza agotados solo a colecciones de preventa activas y prioriza las espe
   });
   assert.equal(midnight.id, "che-sold-preorder");
   const link = midnight.children[1];
-  assert.equal(link.href, "https://preventas.checomics.com.ar/promociones/marvel-midnight/");
+  assert.equal(link.href, "https://preventas.checomics.com.ar/series/marvel-midnight/");
   assert.equal(link.getAttribute("data-che-preorder-collection"), "marvel-midnight");
   assert.doesNotMatch(link.href, /utm_/i);
   assert.equal(
