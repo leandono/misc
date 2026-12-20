@@ -5,9 +5,11 @@ const { SaxesParser } = require("saxes");
 
 const { createHash } = require("node:crypto");
 const { fila_, contenido_ } = require("./catalogo.gs");
+const { CHE_PREORDER_COLLECTIONS } = require("./preorder-links.js");
 
 const store = "https://www.checomics.com.ar";
 const feed = store + "/facebook/catalogo-facebook.xml";
+const preordersCatalogUrl = "https://preventas.checomics.com.ar/data/catalog.json";
 
 function parseCatalog(xml) {
   const rows = [];
@@ -44,6 +46,36 @@ function parseCatalog(xml) {
   return rows;
 }
 
+function activePreorderSlugsFromCatalog(catalog, now = Date.now()) {
+  if (!catalog || !Array.isArray(catalog.groups)) return [];
+  const open = catalog.groups.filter((group) => {
+    const close = new Date(group.cheClosesAt).getTime();
+    return Number.isFinite(close) && close >= now;
+  });
+  const publisherMatches = {
+    "marvel-midnight": /^Marvel(?: Comics)?$/i,
+    "absolute-universe": /^DC(?: Comics)?$/i,
+  };
+  return CHE_PREORDER_COLLECTIONS.filter((collection) =>
+    open.some((group) => {
+      const publisherRe = publisherMatches[collection.slug];
+      if (publisherRe && !publisherRe.test(String(group.publisher || ""))) return false;
+      return collection.titleRe.test(String(group.title || ""));
+    })
+  ).map((collection) => collection.slug);
+}
+
+async function fetchActivePreorderSlugs() {
+  try {
+    const response = await fetch(preordersCatalogUrl, { signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw Error("HTTP " + response.status);
+    return activePreorderSlugsFromCatalog(await response.json());
+  } catch (error) {
+    console.warn("No se pudo verificar colecciones activas de preventas:", error.message);
+    return [];
+  }
+}
+
 function manifest(rows, lastCount = 0) {
   return {
     enabled: Boolean(rows),
@@ -52,7 +84,7 @@ function manifest(rows, lastCount = 0) {
   };
 }
 
-function bundle(rows, lastCount = 0) {
+function bundle(rows, lastCount = 0, preorderSlugs = []) {
   const read = (name) => fs.readFileSync(path.join(__dirname, name), "utf8");
   // Con la búsqueda apagada, conservar el recuento para validar la reactivación.
   const count = rows?.length ?? lastCount;
@@ -63,6 +95,8 @@ function bundle(rows, lastCount = 0) {
   source += "const CHE_INFO_PAGE_CSS = " + JSON.stringify(read("pages.css")) + ";\n";
   source += read("pages.js") + "\n";
   const product = read("credits.js") + "\n" + read("description.js");
+  const preorderLinks = read("preorder-links.js");
+  const preorderData = JSON.stringify(preorderSlugs);
   if (rows) {
     if (!rows.length) throw Error("Catálogo vacío");
     const data = JSON.stringify(rows).replace(/</g, "\\u003c");
@@ -72,13 +106,19 @@ ${read("search-index.js")}
 ${read("search.js")}
 ${read("related-index.js")}
 ${read("related.js")}
+${preorderLinks}
 installCheSearch(rows, installCheDescription);
 installCheRelated(rows);
+installCheSoldPreorder(${preorderData});
 })(${data});\n`;
   } else {
     source += `;(() => {
 ${product}
-if (typeof jQuery !== "undefined") jQuery(() => installCheDescription(null));
+${preorderLinks}
+if (typeof jQuery !== "undefined") jQuery(() => {
+  installCheDescription(null);
+  installCheSoldPreorder(${preorderData});
+});
 })();\n`;
   }
   new Script(source);
@@ -117,19 +157,20 @@ async function main() {
     if (rows.length < lastCount * 0.8)
       throw Error("Revisar la caída del catálogo antes de publicar");
   }
+  const preorderSlugs = await fetchActivePreorderSlugs();
   const metadata = JSON.stringify(manifest(rows, lastCount));
-  // El cron de respaldo no genera JS si la tienda ya está al día.
+  const source = bundle(rows, lastCount, preorderSlugs);
+  const changed = source !== previous || metadata !== previousManifest;
+  // El cron de respaldo no publica si la tienda y las preventas siguen iguales.
   // Los pushes y pedidos manuales también deben detectar cambios de código.
-  if (process.env.GITHUB_EVENT_NAME === "schedule" && previous && metadata === previousManifest) {
+  if (process.env.GITHUB_EVENT_NAME === "schedule" && previous && !changed) {
     console.log("Catálogo sin cambios. Se omite la generación.");
     if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, "changed=false\n");
     return;
   }
-  const source = bundle(rows, lastCount);
   fs.mkdirSync("dist", { recursive: true });
   fs.writeFileSync("dist/checomics.js", source);
   fs.writeFileSync("dist/catalog.json", metadata);
-  const changed = source !== previous || metadata !== previousManifest;
   console.log(
     rows ? `Buscador Che · ${rows.length} productos, ${rows.filter((r) => r[3]).length} en stock.`
          : "Buscador Empretienda. Sin catálogo integrado.",
@@ -144,4 +185,4 @@ if (require.main === module)
     console.error(error.message);
     process.exitCode = 1;
   });
-module.exports = { parseCatalog, bundle, manifest };
+module.exports = { parseCatalog, bundle, manifest, activePreorderSlugsFromCatalog };

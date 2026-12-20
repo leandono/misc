@@ -474,3 +474,131 @@ test("Preguntas frecuentes abre la pestaña indicada en el hash como #preventas"
   assert.equal(tabs[0].getAttribute("aria-selected"), "false");
   assert.equal(tabs[1].getAttribute("aria-selected"), "true");
 });
+
+test("Enlaza agotados solo a colecciones de preventa activas y prioriza las específicas", () => {
+  const { activePreorderSlugsFromCatalog } = require("./build");
+  const { cheMatchPreorderCollection } = require("./preorder-links.js");
+  assert.equal(
+    cheMatchPreorderCollection(
+      "Midnight Spider-Man #1 (2026) - 1er número de la nueva serie de horror de Spidey",
+      "https://www.checomics.com.ar/marvel/midnight-spider-man-1",
+    )?.slug,
+    "marvel-midnight",
+  );
+  assert.equal(
+    cheMatchPreorderCollection(
+      "Absolute Batman #25 (2026) - 1er enfrentamiento",
+      "https://www.checomics.com.ar/dc/absolute-batman-25",
+    )?.slug,
+    "absolute-universe",
+  );
+  assert.equal(
+    cheMatchPreorderCollection(
+      "Batman #1 (2025) - Portada variante homenaje a Absolute Batman #1",
+      "https://www.checomics.com.ar/dc/batman-1-2025",
+    )?.slug,
+    "batman",
+  );
+  assert.equal(
+    cheMatchPreorderCollection(
+      "Batman #423 (2026) - Edición facsimil con la icónica tapa de Todd McFarlane",
+      "https://www.checomics.com.ar/dc/batman-423-facsimil",
+    )?.slug,
+    "ediciones-facsimiles",
+  );
+  assert.equal(
+    cheMatchPreorderCollection(
+      "Spawn #1 (1992) - Primera aparición",
+      "https://www.checomics.com.ar/image/spawn-1",
+    ),
+    null,
+  );
+
+  const openSlugs = activePreorderSlugsFromCatalog({
+    groups: [
+      { publisher: "MARVEL COMICS", title: "Midnight Spider-Man", cheClosesAt: "2027-01-10T02:59:59.999Z" },
+      { publisher: "DC Comics", title: "Batman", cheClosesAt: "2026-01-10T02:59:59.999Z" },
+    ],
+  }, Date.parse("2026-12-20T00:00:00.000Z"));
+  assert.deepEqual(openSlugs, ["marvel-midnight", "spider-man"]);
+
+  const source = require("node:fs").readFileSync(require.resolve("./preorder-links.js"), "utf8");
+  function render({ enabled = true, preorders = true, sold = true, title, href, active, hasRestock = true }) {
+    let inserted;
+    const anchor = { after(node) { inserted = node; } };
+    const product = {
+      querySelector: sel => ({
+        ".product-vip__out-of-stock": sold ? anchor : null,
+        ".product-vip__title": { textContent: title },
+        "#che-restock": hasRestock ? anchor : null,
+        "#che-sold-preorder": null,
+      })[sel] ?? null,
+    };
+    const makeEl = () => {
+      const attrs = {};
+      const children = [];
+      return {
+        children,
+        setAttribute(k, v) { attrs[k] = v; },
+        getAttribute(k) { return attrs[k]; },
+        append(...nodes) { children.push(...nodes); },
+      };
+    };
+    const document = {
+      readyState: "complete",
+      head: { append() {} },
+      getElementById: () => null,
+      createElement: makeEl,
+      querySelector: sel => ({
+        "section.product-vip": product,
+        'link[rel="canonical"]': { href },
+      })[sel] ?? null,
+    };
+    runInNewContext(source + "\ninstallCheSoldPreorder(active)", {
+      CHE_SOLD_PREORDER_LINK: enabled,
+      PREORDERS_ENABLED: preorders,
+      PREORDERS_URL: "https://preventas.checomics.com.ar/",
+      active,
+      document,
+      location: { href },
+    });
+    return inserted;
+  }
+
+  const midnight = render({
+    title: "Midnight Spider-Man #1 (2026) - 1er número",
+    href: "https://www.checomics.com.ar/marvel/midnight-spider-man-1",
+    active: ["marvel-midnight"],
+  });
+  assert.equal(midnight.id, "che-sold-preorder");
+  const link = midnight.children[1];
+  assert.equal(link.href, "https://preventas.checomics.com.ar/promociones/marvel-midnight/");
+  assert.equal(link.getAttribute("data-che-preorder-collection"), "marvel-midnight");
+  assert.doesNotMatch(link.href, /utm_/i);
+  assert.equal(
+    render({
+      title: "Midnight Spider-Man #1 (2026)",
+      href: "https://www.checomics.com.ar/marvel/midnight-spider-man-1",
+      active: ["spider-man"],
+    }),
+    undefined,
+  );
+  assert.equal(
+    render({
+      enabled: false,
+      title: "Midnight Spider-Man #1 (2026)",
+      href: "https://www.checomics.com.ar/marvel/midnight-spider-man-1",
+      active: ["marvel-midnight"],
+    }),
+    undefined,
+  );
+  assert.equal(
+    render({
+      sold: false,
+      title: "Midnight Spider-Man #1 (2026)",
+      href: "https://www.checomics.com.ar/marvel/midnight-spider-man-1",
+      active: ["marvel-midnight"],
+    }),
+    undefined,
+  );
+});
