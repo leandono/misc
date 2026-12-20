@@ -773,3 +773,37 @@ test("Separa el estado del último crédito en búsquedas y recomendaciones", ()
     }
   }
 });
+
+test("Una búsqueda rápida se mide una sola vez, sin enviar la consulta ni la URL privada", () => {
+  const calls = [];
+  const window = {
+    location: { origin: "https://www.checomics.com.ar", href: "https://www.checomics.com.ar/order/privado?q=secreto" },
+    gtag: (...args) => calls.push(args),
+  };
+  let callback;
+  const measurement = runInNewContext(
+    require("node:fs").readFileSync("analytics.js", "utf8") + "\ncheSearchMeasurement()",
+    { window, setTimeout: (fn) => { callback = fn; }, clearTimeout: () => { callback = null; } },
+  );
+  measurement.update(false);
+  measurement.update(true);
+  measurement.flush();
+  measurement.flush();
+  assert.equal(callback, null);
+  measurement.update(false);
+  callback();
+  measurement.flush();
+  measurement.update(true);
+  measurement.update(null);
+  assert.equal(callback, null);
+  assert.deepEqual(calls.map((args) => args[1]), ["stock_search", "stock_search", "stock_search_empty"]);
+  assert.doesNotMatch(JSON.stringify(calls), /privado|secreto/);
+  window.location.origin = "http://localhost";
+  measurement.update(true);
+  callback();
+  assert.equal(calls.length, 3);
+  window.location.origin = "https://checomics.com.ar";
+  window.gtag = () => { throw Error("bloqueado"); };
+  measurement.update(true);
+  assert.doesNotThrow(callback);
+});

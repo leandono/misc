@@ -244,9 +244,26 @@ function installCheSearch(rows, onReady) {
     field.setAttribute("aria-label", "Buscar cómics");
     field.setAttribute("aria-controls", panel.id);
     field.setAttribute("aria-expanded", "false");
+    const measurement = cheSearchMeasurement();
     field.addEventListener("input", () => {
       artistMode = false;
+      const previous = panel.hidden ? "" : lastQuery;
       render();
+      if (panel.hidden) measurement.update(null);
+      else if (lastQuery !== previous) measurement.update(Boolean(hits.length || categoryHits.length));
+    });
+    // Capturar antes de que la corrección reemplace los resultados o el enlace navegue.
+    list.addEventListener("click", (event) => {
+      const choice = event.target.closest(".che-item,.che-category,.che-suggestion");
+      if (!choice) return;
+      measurement.flush();
+      if (artistMode) cheTrack("stock_artist_select");
+      else if (choice.matches(".che-suggestion")) cheTrack("stock_search_correct");
+      else if (choice.matches(".che-category")) cheTrack("stock_search_category");
+      else cheTrack("stock_search_select");
+    }, true);
+    window.addEventListener("pagehide", () => {
+      measurement.update(null);
     });
     field.addEventListener("focus", () => render());
     field.addEventListener("click", () => {
@@ -261,6 +278,7 @@ function installCheSearch(rows, onReady) {
       if (panel.hidden) render();
       e.preventDefault();
       if (panel.hidden) return;
+      measurement.flush();
       const products = list.querySelectorAll(".che-item,.che-category");
       if (suggestion) list.querySelector(".che-suggestion").click();
       else if (selected) selected.click();
